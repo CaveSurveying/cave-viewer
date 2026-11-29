@@ -38,3 +38,13 @@ def viewer_html(cave):
     if reg:
         parts.append(f'<span title="{E(reg.get("label", ""))}">{link(reg, "registry entry ↗", True)}</span>')
     return ' &middot; '.join(parts)
+
+
+def notice_html(cave, ident=None, cls=None):
+    """The cave's notice: as it is, or with notice_short, a one-line summary that opens to the
+    whole of it (a <details>: always there, read on demand, and short on a phone)."""
+    attrs = (f' id="{ident}"' if ident else '') + (f' class="{cls}"' if cls else '')
+    notice, short = cave.get('notice', ''), cave.get('notice_short')
+    if notice and short:
+        return f'<details{attrs}><summary><span>{short}</span> <span class="more"></span></summary><div>{notice}</div></details>'
+    return f'<p{attrs}>{notice}</p>'
