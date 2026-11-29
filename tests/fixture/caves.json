@@ -20,6 +20,7 @@
   },
   "caves": [
     {"id": "tiny", "name": "Tiny Cave", "page": "tiny-page",
+     "notice": "Made up: <a href=\"https://example.org/club\">a club</a> and a callout.", "notice_short": "Not a guide for a trip.",
      "access": {"url": "https://example.org/access/tiny", "label": "the Test Access Guide's page for Tiny Cave"},
      "registry": {"url": "https://example.org/registry?id=1", "label": "the Test Cave Registry"},
      "media": [

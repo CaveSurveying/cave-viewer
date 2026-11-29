@@ -63,6 +63,17 @@ class Build(unittest.TestCase):
         for f in ('vendor/three/examples/jsm/loaders/GLTFLoader.js', 'vendor/three/examples/jsm/utils/BufferGeometryUtils.js'):
             self.assertTrue(os.path.exists(os.path.join(self.out, 'tiny', f)), f)
 
+    def test_notice_short(self):
+        """A notice with a short form is that line, opening to the whole of it, on the 3D view and
+        the landing page; a cave without a notice has none."""
+        view = open(os.path.join(self.out, 'tiny', 'index.html'), encoding='utf-8').read()
+        self.assertIn('<details id="t-notice"><summary><span>Not a guide for a trip.</span>', view)
+        self.assertIn('<a href="https://example.org/club">a club</a>', view)
+        page = open(os.path.join(self.out, 'tiny-page', 'index.html'), encoding='utf-8').read()
+        self.assertIn('<details class="notice"><summary><span>Not a guide for a trip.</span>', page)
+        plain = open(os.path.join(self.out, 'plain', 'index.html'), encoding='utf-8').read()
+        self.assertIn('<p id="t-notice"></p>', plain)
+
     def test_entrance_card(self):
         """Each entrance has its grid reference and lat/long, and links to the other views of it
         (the plain copy of Tiny Cave has the same entrance, and the same name for it)."""
