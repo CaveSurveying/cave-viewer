@@ -24,6 +24,7 @@
      "registry": {"url": "https://example.org/registry?id=1", "label": "the Test Cave Registry"},
      "media": [
        {"kind": "photo", "at": "The Pitch", "file": "media/formation.jpg", "title": "A formation", "caption": "Made up for the tests.", "facing": 90},
+       {"kind": "photo", "at": "Tiny Entrance", "file": "media/formation.jpg", "title": "The entrance", "caption": "Made up for the tests."},
        {"kind": "scan", "at": "tiny.4", "file": "media/chamber.glb", "title": "The Loop, scanned", "place": "station", "turn": 30}
      ]},
     {"id": "tiny-plain", "name": "Tiny Cave, plain", "short_name": "Tiny plain", "path": "plain",

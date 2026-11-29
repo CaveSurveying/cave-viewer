@@ -133,7 +133,9 @@
     padding: 2px 8px; border-radius: 999px; background: rgba(8, 12, 20, .55); border: 1px solid rgba(255, 255, 255, .14);
     text-shadow: 0 1px 2px #000; will-change: transform, opacity; transition: opacity .25s; }
   .lbl::before { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 12px; background: linear-gradient(rgba(255,255,255,.5), transparent); }
-  .lbl.ent { background: rgba(8, 12, 20, .8); border-color: rgba(255, 255, 255, .45); font-weight: 600; }
+  .lbl.ent { background: rgba(8, 12, 20, .8); border-color: rgba(255, 255, 255, .45); font-weight: 600; pointer-events: auto; cursor: pointer; }
+  .lbl.ent:hover { border-color: #ffd27a; }
+  .lbl.ent .cam { margin-left: 5px; opacity: .85; }
 
   #credits { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 16px max(6px, env(safe-area-inset-bottom)); font-size: 10.5px; color: rgba(220, 228, 240, .6);
     text-align: right; pointer-events: none; text-shadow: 0 1px 2px #000; }
@@ -348,6 +350,19 @@
   #update[hidden] { display: none; }
   #update .btn { padding: 6px 12px; }
   #update .x { background: none; border: 0; color: inherit; font-size: 20px; line-height: 1; padding: 2px 6px; cursor: pointer; opacity: .7; }
+  /* an entrance's card: its photo, where it is, its own page, routes from it */
+  #ent-card { position: fixed; left: 16px; bottom: 16px; z-index: 31; width: min(340px, calc(100vw - 32px)); border-radius: 14px; overflow: hidden; }
+  #ent-card[hidden] { display: none; }
+  #ent-card .ph { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; cursor: zoom-in; background: #0b0f14; }
+  #ent-card .bd { padding: 12px 14px 14px; }
+  #ent-card h3 { margin: 0 0 6px; font-size: 17px; }
+  #ent-card .where { font-size: 13px; color: #b8c0c8; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+  #ent-card .where a { color: #9fd9e6; }
+  #ent-card .cr { font-size: 11px; color: #8d959e; margin: 0 0 8px; }
+  #ent-card .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #ent-card .links a, #ent-card .links button { font-size: 13px; }
+  #ent-card .x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+  body.modelling #ent-card { display: none; }
   /* photos and models at places in the cave */
   #media-marks { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
   #media-marks .mk { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 5px;
@@ -382,6 +397,9 @@
 <div id="labels"></div>
 <div id="update" class="glass" role="status" hidden>A newer version of this view is ready. <button class="btn" id="update-load">Load it</button><button class="x" id="update-x" aria-label="Not now">&times;</button></div>
 <div id="media-marks"></div>
+<div id="ent-card" class="glass" hidden role="dialog" aria-label="Entrance"><button class="x" id="ec-x" aria-label="Close">&times;</button>
+  <img class="ph" id="ec-img" alt="" hidden><div class="bd"><h3 id="ec-title"></h3><p class="where" id="ec-where"></p><p class="cr" id="ec-cr"></p>
+  <div class="links" id="ec-links"></div></div></div>
 <div id="media-photo" hidden><figure><img id="mp-img" alt=""><figcaption><b id="mp-title"></b> <span id="mp-cap"></span></figcaption></figure>
   <div class="mp-row"><button class="btn" id="mp-where">Show where</button><button class="btn" id="mp-close">Close</button></div></div>
 <div id="media-model" class="glass" hidden><span><b id="mm-title"></b> <span class="mm-k">3D model</span></span>
@@ -415,6 +433,7 @@
     <div class="row"><label for="opacity">Ground</label><input id="opacity" type="range" min="0" max="1" step="0.01" value="0.7"></div>
     <div class="row"><label for="xray">X-ray over the cave</label><label class="toggle"><input id="xray" type="checkbox"><span></span></label></div>
     <div class="row" id="walls-row"><label for="walls">Passage walls</label><label class="toggle"><input id="walls" type="checkbox" checked><span></span></label></div>
+    <div class="row" id="media-row" hidden><label for="media-on" title="Markers for photos and 3D models at places in the cave">Photos and models</label><label class="toggle"><input id="media-on" type="checkbox" checked><span></span></label></div>
     <div class="row"><label for="legs">Centreline</label><label class="toggle"><input id="legs" type="checkbox" checked><span></span></label></div>
     <div class="row" id="splays-row"><label for="splays">Splay shots</label><label class="toggle"><input id="splays" type="checkbox"><span></span></label></div>
     <div class="row"><label for="names">Names</label><label class="toggle"><input id="names" type="checkbox" checked><span></span></label></div>
@@ -3563,7 +3582,11 @@ modelKey.target.position.set(0, 0, -1);
 scene.add(camera, modelFill);
 
 const MEDIA = S.media || [];
+// a photo at an entrance goes on the entrance's card (its label marked), not a marker of its own
+const ENT_PHOTO = new Map();
+for (const m of MEDIA) if (m.kind === 'photo' && S.names.some(n => n.entrance && n.t === m.at) && !ENT_PHOTO.has(m.at)) ENT_PHOTO.set(m.at, m);
 const marks = MEDIA.map((m, k) => {
+  if (ENT_PHOTO.get(m.at) === m) return null;
   const b = document.createElement('button');
   b.className = `mk ${m.kind}`;
   b.innerHTML = `${m.kind === 'photo' ? '&#128247;' : '&#9670;'} <span></span>`;
@@ -3573,17 +3596,56 @@ const marks = MEDIA.map((m, k) => {
   $('media-marks').appendChild(b);
   return b;
 });
+if (marks.some(Boolean)) $('media-row').hidden = false;
+$('media-on').onchange = e => { $('media-marks').style.display = e.target.checked ? '' : 'none'; invalidate(); };
 const _mv = new THREE.Vector3();
-const STACK = MEDIA.map((m, k) => MEDIA.slice(0, k).filter(o => o.at === m.at).length);   // (several at one place: one above another)
+const STACK = MEDIA.map((m, k) => MEDIA.slice(0, k).filter((o, j) => marks[j] && o.at === m.at).length);   // (several at one place: one above another)
 function placeMedia() {
   if (!MEDIA.length) return;
+  if ($('media-marks').style.display === 'none') return;
   MEDIA.forEach((m, k) => {
+    if (!marks[k]) return;
     _mv.copy(toWorld(m.p)).project(camera);
     const vis = _mv.z < 1 && _mv.z > -1 && Math.abs(_mv.x) < 1.1 && Math.abs(_mv.y) < 1.1;
     marks[k].style.display = vis ? '' : 'none';
     if (vis) { marks[k].style.left = `${(_mv.x + 1) / 2 * innerWidth}px`; marks[k].style.top = `${(1 - _mv.y) / 2 * innerHeight - 4 - STACK[k] * 26}px`; }
   });
 }
+// -- an entrance's card ---------------------------------------------------------------------------
+// Click an entrance's name: its photo (if there is one), its grid reference and lat/long (and a
+// map), its own page where this view is of several caves, and a route from it.
+function openEntrance(t) {
+  const n = S.names.find(x => x.entrance && x.t === t);
+  if (!n) return;
+  const ph = ENT_PHOTO.get(t);
+  $('ec-title').textContent = t;
+  $('ec-img').hidden = !ph;
+  if (ph) { $('ec-img').src = ph.url; $('ec-img').alt = ph.title || t; $('ec-img').onclick = () => openMedia(MEDIA.indexOf(ph)); }
+  const ll = n.ll;
+  $('ec-where').innerHTML = (n.grid ? `${escHtml(n.grid)}` : '') + (ll ? ` &middot; ${ll[0].toFixed(5)}, ${ll[1].toFixed(5)} &middot; `
+    + `<a href="https://www.openstreetmap.org/?mlat=${ll[0]}&amp;mlon=${ll[1]}#map=17/${ll[0]}/${ll[1]}" target="_blank" rel="noopener">map &#8599;</a>` : '');
+  $('ec-cr').textContent = ph?.caption || '';
+  $('ec-cr').hidden = !ph?.caption;
+  const box = $('ec-links'); box.innerHTML = '';
+  for (const l of n.links || []) {
+    const a = document.createElement('a'); a.className = 'btn'; a.href = l.url; a.textContent = `${l.title}'s own page`;
+    box.appendChild(a);
+  }
+  if (FEATURES.routes && !n.apart && typeof defaultTo === 'function') {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Route from here';
+    b.onclick = () => { $('ent-card').hidden = true; openRoute(t, defaultTo(t), 0, true, []); };
+    box.appendChild(b);
+  }
+  $('ent-card').hidden = false;
+}
+$('ec-x').onclick = () => { $('ent-card').hidden = true; };
+names.forEach(n => {
+  if (!n.entrance) return;
+  if (ENT_PHOTO.has(n.t)) { const c = document.createElement('span'); c.className = 'cam'; c.innerHTML = '&#128247;'; n.el.appendChild(c); n.w = 0; }
+  n.el.title = `${n.t}: about this entrance`;
+  n.el.addEventListener('click', () => openEntrance(n.t));
+});
+
 function openMedia(k) {
   const m = MEDIA[k];
   if (m.kind === 'photo') {
