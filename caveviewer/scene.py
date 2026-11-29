@@ -564,6 +564,14 @@ def build(cfg, cave, out_dir, chromium=None):
         p = rel(where[k])
         i = snapped[k]
         e = {'t': t, 'p': p, 'entrance': True}
+        # where it is, for its card: the grid reference, and lat/long (nudged as the imagery is)
+        E, N = where[k][0] + SO[0], where[k][1] + SO[1]
+        lat, lon = grid_to_ll(E, N)
+        e['grid'] = grid_ref(E, N, crs)
+        e['ll'] = [round(lat + shift[0], 6), round(lon + shift[1], 6)]
+        links = entrance_links(cfg, cave, k, t)
+        if links:
+            e['links'] = links
         if math.dist(gpos(i), p) > R['snap'] or t in nm.get('apart', ()):     # (too far from the cave, or kept out of the routes by name)
             e['apart'] = True
         else:
@@ -612,6 +620,26 @@ def build(cfg, cave, out_dir, chromium=None):
     if chromium:
         preview(chromium, out_dir)
     return scene
+
+
+def entrance_links(cfg, cave, station, name):
+    """The site's other views of an entrance: in a view of several caves (a combe, a
+    catchment), each cave's own page. Another cave in the config has it if its name (or short
+    name) is the entrance's, or it names the same station as an entrance (the same station's
+    last parts: a whole catchment's CheddarCatchment.GB.1.0 is GB's GB.1.0)."""
+    norm = lambda t: re.sub(r"[^a-z0-9]+", ' ', t.lower().replace('\u2019', "'").replace("'", '')).strip()
+    same = lambda a, b: a == b or a.endswith('.' + b) or b.endswith('.' + a)
+    out = []
+    for c in cfg.caves:
+        if c is cave or c['id'] == cave['id']:
+            continue
+        names = {norm(c['name'])} | ({norm(c['short_name'])} if c.get('short_name') else set())
+        stations = {**(c.get('entrances') or {}), **((c['names'] or {}).get('entrances') or {})}   # (either place a config gives them)
+        if norm(name) in names or norm(name) in {norm(v if isinstance(v, str) else v.get('name', '')) for v in stations.values()} \
+                or any(same(station, k) for k in stations):
+            target = (c['page'] if c.get('page') else c['path']).strip('/') + '/'
+            out.append({'title': c['name'], 'url': os.path.relpath(target, cave['path'].strip('/')).replace(os.sep, '/') + '/'})
+    return out
 
 
 def media(cfg, cave, out_dir, ox, oy, g, names):

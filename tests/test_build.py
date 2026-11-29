@@ -50,7 +50,8 @@ class Build(unittest.TestCase):
         """Photos and models at places: each at its place (a place name, or a station), its file
         copied into the site; a cave without any has none."""
         s = self.scene('tiny')
-        photo, model = s['media']
+        photo, entrance_photo, model = s['media']
+        self.assertEqual(entrance_photo['at'], 'Tiny Entrance')
         names = {n['t']: n['p'] for n in s['names']}
         self.assertEqual((photo['kind'], photo['title'], photo['facing']), ('photo', 'A formation', 90))
         self.assertEqual(photo['p'], [round(x, 2) for x in names['The Pitch']])
@@ -61,6 +62,18 @@ class Build(unittest.TestCase):
         self.assertNotIn('media', self.scene('plain'))
         for f in ('vendor/three/examples/jsm/loaders/GLTFLoader.js', 'vendor/three/examples/jsm/utils/BufferGeometryUtils.js'):
             self.assertTrue(os.path.exists(os.path.join(self.out, 'tiny', f)), f)
+
+    def test_entrance_card(self):
+        """Each entrance has its grid reference and lat/long, and links to the other views of it
+        (the plain copy of Tiny Cave has the same entrance, and the same name for it)."""
+        ent = next(n for n in self.scene('tiny')['names'] if n.get('entrance'))
+        self.assertEqual(ent['grid'], 'ST 50000 50000')
+        lat, lon = ent['ll']
+        self.assertAlmostEqual(lat, 51.25, delta=0.02)
+        self.assertAlmostEqual(lon, -2.71, delta=0.02)
+        self.assertEqual(ent['links'], [{'title': 'Tiny Cave, plain', 'url': '../plain/'}])
+        back = next(n for n in self.scene('plain')['names'] if n.get('entrance'))
+        self.assertEqual(back['links'], [{'title': 'Tiny Cave', 'url': '../tiny-page/'}])
 
     def test_scene(self):
         s = self.scene('tiny')
