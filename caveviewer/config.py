@@ -26,6 +26,7 @@ BASE = {
     'terrain': {'type': 'flat', 'step': 2, 'margin': 250, 'align': 100, 'cache': 'lidar'},
     'drawn': {'type': 'none'},
     'walls': None,
+    'media': [],
     'georef': {},
     'features': {f: True for f in FEATURES},
 }
@@ -91,6 +92,13 @@ class Config:
             for k in ('image', 'fit'):
                 if not c['drawn'].get(k):
                     raise ConfigError(f'{where}: drawn.{k} is required for a scanned drawing')
+        for k, m in enumerate(c['media']):
+            if m.get('kind') not in ('photo', 'scan') or not m.get('at') or not m.get('file'):
+                raise ConfigError(f'{where}: media[{k}] needs kind (photo or scan), at (a place or station) and file')
+            if not os.path.exists(self.at(m['file'])):
+                raise ConfigError(f'{where}: media[{k}]: no file {m["file"]}')
+            if m.get('place') == 'survey' and not m.get('origin'):
+                raise ConfigError(f'{where}: media[{k}]: a model lined up with the survey (place survey) needs its origin')
         c.setdefault('path', c['id'])
         return c
 

@@ -46,6 +46,22 @@ class Build(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.repo, 'build', 'tiny', 'names.json')), 'the work folder')
         self.assertNotIn('no place', self.log)
 
+    def test_media(self):
+        """Photos and models at places: each at its place (a place name, or a station), its file
+        copied into the site; a cave without any has none."""
+        s = self.scene('tiny')
+        photo, model = s['media']
+        names = {n['t']: n['p'] for n in s['names']}
+        self.assertEqual((photo['kind'], photo['title'], photo['facing']), ('photo', 'A formation', 90))
+        self.assertEqual(photo['p'], [round(x, 2) for x in names['The Pitch']])
+        self.assertEqual((model['kind'], model['place'], model['turn']), ('scan', 'station', 30))
+        self.assertEqual(model['p'], [round(x, 2) for x in names['The Loop']])     # (The Loop is tiny.4)
+        for m in (photo, model):
+            self.assertTrue(os.path.exists(os.path.join(self.out, 'tiny', m['url'])), m['url'])
+        self.assertNotIn('media', self.scene('plain'))
+        for f in ('vendor/three/examples/jsm/loaders/GLTFLoader.js', 'vendor/three/examples/jsm/utils/BufferGeometryUtils.js'):
+            self.assertTrue(os.path.exists(os.path.join(self.out, 'tiny', f)), f)
+
     def test_scene(self):
         s = self.scene('tiny')
         self.assertEqual(s['title'], 'Tiny Cave')

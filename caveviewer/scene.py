@@ -11,6 +11,7 @@ import datetime
 import heapq
 import html
 import json
+import shutil
 import math
 import os
 import re
@@ -597,6 +598,8 @@ def build(cfg, cave, out_dir, chromium=None):
         # (only what's turned off: the page has everything on where it doesn't say)
         **({'features': {k: False for k in off}} if off else {}),
     }
+    if cave['media']:
+        scene['media'] = media(cfg, cave, out_dir, ox, oy, g, names)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, 'scene.json'), 'w') as f:
         json.dump(scene, f, separators=(',', ':'))
@@ -609,6 +612,45 @@ def build(cfg, cave, out_dir, chromium=None):
     if chromium:
         preview(chromium, out_dir)
     return scene
+
+
+def media(cfg, cave, out_dir, ox, oy, g, names):
+    """Photos and 3D models pinned to places in the cave: each at a place name or a station
+    (at), for the view to mark there and open. A photo: its file, title, caption and facing
+    (the bearing it looks, if known). A model (kind scan): a glTF, either lined up with the
+    survey already (place survey: in the survey's coordinates less its origin, y up) or a
+    model of its own placed at the station (place station: metres, y up, its origin at the
+    station, turned by turn degrees)."""
+    by_place = {n['t']: n['p'] for n in names}
+    by_stn = {}
+    for i, n in enumerate(g['stn']):
+        if n:
+            by_stn.setdefault(n, g['pos'][3 * i:3 * i + 3])
+    os.makedirs(os.path.join(out_dir, 'media'), exist_ok=True)
+    out = []
+    for m in cave['media']:
+        at = m['at']
+        p = by_place.get(at) or by_stn.get(at) or next((v for k, v in by_stn.items() if k.endswith('.' + at) or k.split('.')[-2:] == at.split('.')[-2:]), None)
+        if p is None:
+            print(f'{cave["name"]}: media: no place or station {at!r}: left out', file=sys.stderr)
+            continue
+        name = os.path.basename(m['file'])
+        shutil.copyfile(cfg.at(m['file']), os.path.join(out_dir, 'media', name))
+        item = {'kind': m['kind'], 'at': at, 'p': [round(x, 2) for x in p], 'url': f'media/{name}',
+                'title': m.get('title', at), 'caption': m.get('caption', '')}
+        if m.get('facing') is not None:
+            item['facing'] = m['facing']
+        if m['kind'] == 'scan':
+            place = m.get('place') or ('survey' if m.get('origin') else 'station')
+            item['place'] = place
+            if place == 'survey':
+                o = m['origin']
+                item['offset'] = [round(o[0] - ox, 3), round(o[1] - oy, 3), round(o[2], 3)]
+            else:
+                item['turn'] = m.get('turn', 0)
+        out.append(item)
+    print(f'{cave["name"]}: {len(out)} photos and models at places in the cave', file=sys.stderr)
+    return out
 
 
 def page(cfg, cave, out_dir):
