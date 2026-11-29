@@ -180,6 +180,36 @@ with the centreline and names on it:
 
 ![Redhouse Lane Swallet's plan from the surveyors' PocketTopo sketches, placed on the survey as an image](docs/images/redhouse-plan.jpg)
 
+### Photos and 3D models at places in the cave
+
+A cave's `media` pins photos and 3D models (LiDAR or photogrammetry scans, as
+glTF `.glb`) to places in it: a place name, or a survey station. Each is marked
+on the 3D view and the plan, and a route's steps offer the ones within 6 m.
+
+- **A photo** opens over the view, with its title and caption, and **Show
+  where** takes you to its place.
+- **A model** opens on its own, with the centreline for context: turn it round,
+  or **Stand inside** at its station and drag to look round. **Back to the
+  cave** puts everything back as it was.
+
+A model is either a scan of its own, placed at its station (`"place":
+"station"`, the default: metres, y up, its origin at the station, turned by
+`turn` degrees to line it up), or one already lined up with the survey
+(`"place": "survey"`: the survey's coordinates less its `origin`, y up).
+
+```json
+"media": [
+  {"kind": "photo", "at": "Sump 1", "file": "media/sump1.jpg", "title": "Sump 1",
+   "caption": "The way on, from the airbell", "facing": 160},
+  {"kind": "scan", "at": "Swildons.Streamway.25", "file": "media/old-grotto.glb",
+   "title": "Old Grotto", "turn": 35}
+]
+```
+
+A phone's LiDAR scan (Polycam, Scaniverse and the like) exports as `.glb` in
+metres, y up: stand at the station, or note how far you are from it, when the
+scan starts. A photo's `facing` is its compass bearing, if you know it.
+
 ### England, Wales, Ireland
 
 | | grid | ground |

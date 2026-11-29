@@ -148,6 +148,25 @@
             }}
           ]
         },
+        "media": {
+          "type": "array",
+          "description": "Photos and 3D models pinned to places in the cave, marked on the 3D view and plan, and on a route's steps near them.",
+          "items": {
+            "type": "object",
+            "required": ["kind", "at", "file"],
+            "properties": {
+              "kind": {"enum": ["photo", "scan"]},
+              "at": {"type": "string", "description": "A place name, or a survey station (its full or last two parts)."},
+              "file": {"type": "string", "description": "A photo (jpg, png, webp), or a model (glTF binary, .glb)."},
+              "title": {"type": "string"},
+              "caption": {"type": "string"},
+              "facing": {"type": "number", "description": "A photo: the bearing it looks (degrees from grid north), if known."},
+              "place": {"enum": ["survey", "station"], "description": "A model: lined up with the survey already (survey: its coordinates are the survey's less origin, y up), or a model of its own placed at the station (station: metres, y up, origin at the station). Default: survey where it has an origin, else station."},
+              "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+              "turn": {"type": "number", "description": "A model placed at a station: turned by this many degrees."}
+            }
+          }
+        },
         "walls": {
           "type": ["object", "null"],
           "properties": {

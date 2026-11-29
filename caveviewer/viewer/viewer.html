@@ -348,6 +348,27 @@
   #update[hidden] { display: none; }
   #update .btn { padding: 6px 12px; }
   #update .x { background: none; border: 0; color: inherit; font-size: 20px; line-height: 1; padding: 2px 6px; cursor: pointer; opacity: .7; }
+  /* photos and models at places in the cave */
+  #media-marks { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+  #media-marks .mk { position: absolute; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 5px;
+    padding: 3px 9px 3px 6px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(12,16,22,.78); color: #fff; font: 600 12px/1.3 Inter, system-ui, sans-serif; white-space: nowrap; }
+  #media-marks .mk::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 2px; height: 6px; background: rgba(255,255,255,.6); transform: translateX(-50%); }
+  #media-marks .mk.scan { border-color: #7fe3ff; }
+  #media-marks .mk.photo { border-color: #ffd27a; }
+  #media-marks .mk:hover { background: rgba(30,40,52,.95); }
+  body.modelling #media-marks, body.modelling #labels { display: none; }
+  #media-photo { position: fixed; inset: 0; z-index: 40; background: rgba(5,7,10,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; }
+  #media-photo[hidden] { display: none; }
+  #media-photo figure { margin: 0; max-width: min(1200px, 100%); display: flex; flex-direction: column; gap: 10px; }
+  #media-photo img { max-width: 100%; max-height: calc(100vh - 170px); object-fit: contain; border-radius: 8px; }
+  #media-photo figcaption { color: #dfe4ea; font-size: 15px; }
+  #media-photo .mp-row { display: flex; gap: 10px; }
+  #media-model { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; border-radius: 12px; max-width: calc(100vw - 32px); }
+  #media-model[hidden] { display: none; }
+  #media-model .mm-k { color: #7fe3ff; font-size: 12px; margin-left: 4px; }
+  body.modelling #title, body.modelling #panel, body.modelling #route { opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #r-media { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  #r-media:empty { display: none; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -360,6 +381,11 @@
 <canvas id="view" tabindex="0" aria-label="3D view of {{NAME}} beneath the ground surface. Drag to orbit, scroll or pinch to zoom."></canvas>
 <div id="labels"></div>
 <div id="update" class="glass" role="status" hidden>A newer version of this view is ready. <button class="btn" id="update-load">Load it</button><button class="x" id="update-x" aria-label="Not now">&times;</button></div>
+<div id="media-marks"></div>
+<div id="media-photo" hidden><figure><img id="mp-img" alt=""><figcaption><b id="mp-title"></b> <span id="mp-cap"></span></figcaption></figure>
+  <div class="mp-row"><button class="btn" id="mp-where">Show where</button><button class="btn" id="mp-close">Close</button></div></div>
+<div id="media-model" class="glass" hidden><span><b id="mm-title"></b> <span class="mm-k">3D model</span></span>
+  <button class="btn" id="mm-inside">Stand inside</button><button class="btn" id="mm-back">&larr; Back to the cave</button></div>
 
 <div id="title" class="glass">
   <a class="back" href="../">&larr; About</a>
@@ -421,6 +447,7 @@
     <div class="turn"><svg viewBox="0 0 30 30" id="r-arrow"><path d="M15 4 L23 13 H18 V26 H12 V13 H7 Z" fill="#ffd27a"/></svg><svg viewBox="0 0 100 100" id="r-jn" hidden aria-label="The junction from above, the way you arrive at the bottom"></svg></div>
     <div><div class="n" id="r-n"></div><div class="d" id="r-d"></div><div class="m" id="r-m"></div></div>
   </div>
+  <div id="r-media"></div>
   <button class="here" id="r-here" title="Not where the route says? Re-route from where you are">&#128205; I'm somewhere else &mdash; re-route from here</button>
   <div class="nav"><button class="btn" id="r-prev">&lsaquo; Back</button><button class="btn" id="r-all">Whole route</button><button class="btn" id="r-next">Next &rsaquo;</button></div>
   <ol id="r-steps"></ol>
@@ -3144,6 +3171,7 @@ function goStep(k, fly = true, whole = false) {
       : '<path d="M15 4 L23 13 H18 V26 H12 V13 H7 Z" fill="#ffd27a"/>';
   if (s.kind === 'drop') $('r-arrow').style.transform = '';
   const jn = s.kind !== 'end';
+  stepMedia(cur);
   $('r-arrow').toggleAttribute('hidden', jn); $('r-jn').toggleAttribute('hidden', !jn);   // (SVG has no .hidden)
   $('r-arrow').parentElement.classList.toggle('jn', jn);
   if (jn) $('r-jn').innerHTML = junctionSvg(s);
@@ -3520,6 +3548,147 @@ $('exag').addEventListener('click', writeHash);
     if (drawn.want && drawn.ready) { setDrawn(true); if (route) goStep(cur); }
   }
 }
+// -- photos and models at places in the cave ------------------------------------------------
+// Each pinned to a place (S.media: made with the site from the config's media), marked on the
+// view and the plan, and on a route's steps near it. A photo opens over the view, with Show
+// where; a model opens on its own (the centreline for context), to turn round or stand inside,
+// and Back to the cave puts everything back as it was.
+// Models are lit from the camera: a soft light from where you look for them from outside, and
+// a headtorch for inside them. (Only the models take light: the rest draws itself.)
+const modelFill = new THREE.AmbientLight(0xffffff, 0.55);
+const modelKey = new THREE.DirectionalLight(0xffffff, 1.4);
+const torch = new THREE.PointLight(0xfff0d8, 2.2, 30, 0.7);    // (gently falling off: close up, a stronger torch burns the textures out)
+camera.add(modelKey, modelKey.target, torch);
+modelKey.target.position.set(0, 0, -1);
+scene.add(camera, modelFill);
+
+const MEDIA = S.media || [];
+const marks = MEDIA.map((m, k) => {
+  const b = document.createElement('button');
+  b.className = `mk ${m.kind}`;
+  b.innerHTML = `${m.kind === 'photo' ? '&#128247;' : '&#9670;'} <span></span>`;
+  b.querySelector('span').textContent = m.title;
+  b.title = m.kind === 'photo' ? `Photo: ${m.title}` : `3D model: ${m.title}`;
+  b.onclick = () => openMedia(k);
+  $('media-marks').appendChild(b);
+  return b;
+});
+const _mv = new THREE.Vector3();
+const STACK = MEDIA.map((m, k) => MEDIA.slice(0, k).filter(o => o.at === m.at).length);   // (several at one place: one above another)
+function placeMedia() {
+  if (!MEDIA.length) return;
+  MEDIA.forEach((m, k) => {
+    _mv.copy(toWorld(m.p)).project(camera);
+    const vis = _mv.z < 1 && _mv.z > -1 && Math.abs(_mv.x) < 1.1 && Math.abs(_mv.y) < 1.1;
+    marks[k].style.display = vis ? '' : 'none';
+    if (vis) { marks[k].style.left = `${(_mv.x + 1) / 2 * innerWidth}px`; marks[k].style.top = `${(1 - _mv.y) / 2 * innerHeight - 4 - STACK[k] * 26}px`; }
+  });
+}
+function openMedia(k) {
+  const m = MEDIA[k];
+  if (m.kind === 'photo') {
+    $('mp-img').src = m.url; $('mp-img').alt = m.title;
+    $('mp-title').textContent = m.title; $('mp-cap').textContent = m.caption || '';
+    $('media-photo').hidden = false; $('media-photo').dataset.k = k;
+  } else openModel(k);
+}
+$('mp-close').onclick = () => { $('media-photo').hidden = true; };
+$('media-photo').addEventListener('click', e => { if (e.target.id === 'media-photo') $('media-photo').hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('media-photo').hidden) $('media-photo').hidden = true; else if (modelling) closeModel(); } });
+$('mp-where').onclick = () => {
+  const m = MEDIA[+$('media-photo').dataset.k];
+  $('media-photo').hidden = true;
+  if (modelling) closeModel();
+  const t = toWorld(m.p), back = camera.position.clone().sub(controls.target).normalize();
+  flyTo({ target: t, pos: t.clone().addScaledVector(back, 18) });
+};
+// a model: loaded once, kept
+const models = new Map();
+let modelling = null;
+async function loadModel(m) {
+  if (models.has(m.url)) return models.get(m.url);
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const g = await new GLTFLoader().loadAsync(m.url);
+  g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const map = o.material.map || null;
+    o.material = new THREE.MeshLambertMaterial({ map, color: map ? 0xffffff : 0xb9b2a6, side: THREE.DoubleSide });
+    if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+  });
+  const holder = new THREE.Group();
+  holder.add(g.scene);
+  if (m.place === 'survey') holder.position.set(m.offset[0], m.offset[2] - zRef, -m.offset[1]);
+  else { holder.position.copy(P(m.p)); holder.rotation.y = -THREE.MathUtils.degToRad(m.turn || 0); }
+  holder.visible = false;
+  world.add(holder);
+  models.set(m.url, holder);
+  return holder;
+}
+async function openModel(k) {
+  const m = MEDIA[k];
+  const holder = await loadModel(m);
+  if (!modelling) {
+    modelling = { cam: camera.position.clone(), target: controls.target.clone(), near: camera.near, minD: controls.minDistance,
+      ground: groundMat.uniforms.uOpacity.value, vis: world.children.map(o => o.visible) };
+  }
+  models.forEach(h => { h.visible = false; });
+  world.children.forEach(o => { o.visible = o === holder || o === legs || o === legsWide; });
+  holder.visible = true;
+  setGround(0);
+  camera.near = 0.03; camera.updateProjectionMatrix(); controls.minDistance = 0.05;
+  document.body.classList.add('modelling');
+  $('mm-title').textContent = m.title; $('media-model').hidden = false; $('media-model').dataset.k = k;
+  holder.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(holder), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+  const back = camera.position.clone().sub(controls.target).normalize();
+  if (back.y < 0.3) { back.y = 0.45; back.normalize(); }
+  fly = null;
+  flyTo({ target: c, pos: c.clone().addScaledVector(back, Math.max(3, size * 0.9)) }, 1200);
+  invalidate();
+}
+function closeModel() {
+  if (!modelling) return;
+  const s = modelling; modelling = null;
+  world.children.forEach((o, i) => { o.visible = s.vis[i] ?? o.visible; });
+  models.forEach(h => { h.visible = false; });
+  camera.near = s.near; camera.updateProjectionMatrix(); controls.minDistance = s.minD;
+  setGround(s.ground);
+  document.body.classList.remove('modelling');
+  $('media-model').hidden = true;
+  flyTo({ target: s.target, pos: s.cam }, 1200);
+}
+$('mm-back').onclick = closeModel;
+$('mm-inside').onclick = async () => {
+  const m = MEDIA[+$('media-model').dataset.k];
+  // where to stand: a little above the station (stations are often on the floor)
+  const here = toWorld(m.p);
+  here.y += 0.4 * world.scale.y;
+  const holder = models.get(m.url), c = new THREE.Box3().setFromObject(holder).getCenter(new THREE.Vector3());
+  let dir = m.facing != null ? new THREE.Vector3(Math.sin(THREE.MathUtils.degToRad(m.facing)), 0, -Math.cos(THREE.MathUtils.degToRad(m.facing)))
+    : c.clone().sub(here).setY(0);
+  if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
+  dir.normalize();
+  fly = null;
+  camera.position.copy(here);
+  controls.target.copy(here).addScaledVector(dir, 0.05);    // (dragging turns the view about where you stand)
+  invalidate();
+};
+// on a route's step: what's near it
+function stepMedia(k) {
+  const box = $('r-media'); box.innerHTML = '';
+  if (!MEDIA.length || !route || !steps[k]) return;
+  const p = gp(route.nodes[steps[k].i]);
+  MEDIA.forEach((m, j) => {
+    if (dist3(p, m.p) > 6) return;
+    const b = document.createElement('button');
+    b.className = 'here';
+    b.innerHTML = m.kind === 'photo' ? '&#128247; Photo: <span></span>' : '&#9670; 3D model: <span></span>';
+    b.querySelector('span').textContent = m.title;
+    b.onclick = () => openMedia(j);
+    box.appendChild(b);
+  });
+}
+
 function routeFrame(dt) {
   if (dashing()) routeDash.material.dashOffset -= dt * 18;
 }
@@ -3958,6 +4127,7 @@ function frame() {
   renderMask();
   renderer.render(scene, camera);
   placeLabels();
+  placeMedia();
   if (first) { first = false; progress(1); $('loading').classList.add('done'); tellParent('ready'); if (route) tellParent(); }
   // keep going while anything is still moving: a flight, the damping after a
   // drag, the spin (or waiting to resume it), compass mode, the route's dashes
