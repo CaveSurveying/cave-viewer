@@ -361,6 +361,7 @@
   #ent-card { position: fixed; left: 16px; bottom: 16px; z-index: 31; width: min(340px, calc(100vw - 32px)); border-radius: 14px; overflow: hidden; }
   #ent-card[hidden] { display: none; }
   #ent-card .ph { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; cursor: zoom-in; background: #0b0f14; }
+  #ent-card .ph[hidden] { display: none; }        /* (an entrance with no photo: the display: block would show the last one) */
   #ent-card .bd { padding: 12px 14px 14px; }
   #ent-card h3 { margin: 0 0 6px; font-size: 17px; }
   #ent-card .where { font-size: 13px; color: #b8c0c8; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
@@ -3628,6 +3629,7 @@ function openEntrance(t) {
   $('ec-title').textContent = t;
   $('ec-img').hidden = !ph;
   if (ph) { $('ec-img').src = ph.url; $('ec-img').alt = ph.title || t; $('ec-img').onclick = () => openMedia(MEDIA.indexOf(ph)); }
+  else { $('ec-img').removeAttribute('src'); $('ec-img').onclick = null; }
   const ll = n.ll;
   $('ec-where').innerHTML = (n.grid ? `${escHtml(n.grid)}` : '') + (ll ? ` &middot; ${ll[0].toFixed(5)}, ${ll[1].toFixed(5)} &middot; `
     + `<a href="https://www.openstreetmap.org/?mlat=${ll[0]}&amp;mlon=${ll[1]}#map=17/${ll[0]}/${ll[1]}" target="_blank" rel="noopener">map &#8599;</a>` : '');
