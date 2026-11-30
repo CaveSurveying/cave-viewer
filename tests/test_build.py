@@ -86,6 +86,15 @@ class Build(unittest.TestCase):
         back = next(n for n in self.scene('plain')['names'] if n.get('entrance'))
         self.assertEqual(back['links'], [{'title': 'Tiny Cave', 'url': '../tiny-page/'}])
 
+    def test_entrance_card_photo_hides(self):
+        """An entrance with no photo hides the card's photo: the img's display: block mustn't beat
+        its hidden attribute, or the last entrance's photo shows on this one (Stainsby's Shaft got
+        Waterwheel Swallet's)."""
+        with open(os.path.join(self.out, 'tiny', 'index.html'), encoding='utf-8') as f:
+            page = f.read()
+        self.assertIn('#ent-card .ph[hidden] { display: none; }', page)
+        self.assertIn("else { $('ec-img').removeAttribute('src');", page)
+
     def test_scene(self):
         s = self.scene('tiny')
         self.assertEqual(s['title'], 'Tiny Cave')
