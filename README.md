@@ -53,6 +53,10 @@ top right), with the cave's own place names on them.
   long and shallow.
 - **From above** and **Over the ground** are quick views; the compass faces
   north when tapped, and on a phone turns the view with the phone.
+- **The title card folds away** to a line, the cave's name and its Routes,
+  with the chevron at its top right; tap the name to open it again. On a phone
+  it folds itself the first time you take hold of the cave, so it's read first
+  (the notice, the access links) and then gives the cave the screen.
 - Close in, the imagery sharpens round where you're looking (over a whole
   area's page it's otherwise a few metres a pixel).
 - **`#at=`** in a link opens the view on one entrance or survey, framing it:
