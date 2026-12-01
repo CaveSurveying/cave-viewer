@@ -68,6 +68,19 @@
   .chip.off[data-state="none"] { color: #ffb38a; border-color: rgba(255, 160, 110, .3); }
   #title a.back { position: absolute; top: 12px; right: 14px; color: var(--muted); font-size: 12px; text-decoration: none; }
   #title a.back:hover { color: var(--accent); }
+  /* folding the card away to a line, its name: the cave gets the screen */
+  #title a.back { right: 46px; }
+  #t-fold { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
+    background: none; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+  #t-fold:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
+  #t-fold svg { width: 16px; height: 16px; transition: transform .2s; }
+  #title.folded { right: auto; display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 14px; cursor: pointer; }
+  #title.folded > :not(h1):not(#t-fold):not(#r-open) { display: none; }
+  #title.folded h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-right: 6px; min-width: 0; }
+  #title.folded #r-open { margin: 0; padding: 5px 7px; }
+  #title.folded #r-open span { display: none; }
+  #title.folded #t-fold { position: static; order: 9; }
+  #title.folded #t-fold svg { transform: rotate(180deg); }
   #title .ar { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; font: inherit; font-size: 12px; font-weight: 600;
     color: #fff; background: rgba(59, 143, 176, .35); border-color: rgba(127, 184, 204, .45); cursor: pointer; }
   #title .ar:hover { background: rgba(59, 143, 176, .55); }
@@ -302,13 +315,13 @@
   /* in another page's frame: that page has the cave's name and its own links,
      so the view keeps to the cave, its Routes and AR, and a way out to the full view */
   #title a.full { display: none; }
-  body.embedded #title a.back, body.embedded #title h1, body.embedded #t-sub, body.embedded #chips { display: none; }
+  body.embedded #title a.back, body.embedded #t-fold, body.embedded #title h1, body.embedded #t-sub, body.embedded #chips { display: none; }
   body.embedded #title { padding: 4px 12px 10px; }
   body.embedded #title a.full { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 12px; font-weight: 600;
     padding: 4px 10px; border-radius: 999px; color: var(--text); text-decoration: none; background: rgba(255, 255, 255, .08);
     border: 1px solid rgba(255, 255, 255, .14); }
   body.embedded #title a.full:hover { background: rgba(255, 255, 255, .16); }
-  body.still #panel, body.still #spin, body.still #compass, body.still #title a.back, body.still #title .ar, body.still #title .rbtn, body.still #title .chip.off, body.still #route, body.still #credits { display: none; }
+  body.still #panel, body.still #spin, body.still #compass, body.still #title a.back, body.still #t-fold, body.still #title .ar, body.still #title .rbtn, body.still #title .chip.off, body.still #route, body.still #credits { display: none; }
 
   @media (max-width: 640px) {
     #route h2 .ends { display: block; }
@@ -415,6 +428,8 @@
 
 <div id="title" class="glass">
   <a class="back" href="../">&larr; About</a>
+  <button id="t-fold" aria-expanded="true" aria-controls="title" title="Fold this card away (tap the name to open it)" aria-label="Fold the title card away">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
   <h1><span id="t-name">{{NAME}}</span></h1>
   <p id="t-sub">{{AREA}} &middot; cave survey in 3D</p>
   {{NOTICE}}
@@ -2500,6 +2515,24 @@ const togglePanel = () => { panel.classList.toggle('closed'); panelH.setAttribut
 panelH.onclick = togglePanel;
 panelH.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel(); } };
 if (innerWidth < 640) togglePanel();
+// The title card folds away to a line, the cave's name (and its Routes), and
+// opens again from it. On a phone, where it covers a good part of the cave, it
+// folds itself the first time you take hold of the cave: it's read first (the
+// notice, how to get access), then out of the way. Opened again, it stays.
+const titleCard = $('title'), titleFold = $('t-fold');
+function foldTitle(fold) {
+  titleCard.classList.toggle('folded', fold);
+  titleFold.setAttribute('aria-expanded', !fold);
+  titleFold.setAttribute('aria-label', fold ? 'Open the title card' : 'Fold the title card away');
+  titleFold.title = fold ? 'Open this card again' : 'Fold this card away (tap the name to open it)';
+  invalidate();
+}
+titleFold.onclick = e => { e.stopPropagation(); titleAutoFold = false; foldTitle(!titleCard.classList.contains('folded')); };
+titleCard.addEventListener('click', e => {
+  if (titleCard.classList.contains('folded') && !e.target.closest('#r-open')) foldTitle(false);
+});
+let titleAutoFold = !EMBEDDED && !STILL && (innerWidth <= 640 || innerHeight <= 500);
+controls.addEventListener('start', () => { if (titleAutoFold) { titleAutoFold = false; foldTitle(true); } });
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
