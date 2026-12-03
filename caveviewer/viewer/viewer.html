@@ -153,12 +153,12 @@
     padding: 2px 8px; border-radius: 999px; background: rgba(8, 12, 20, .55); border: 1px solid rgba(255, 255, 255, .14);
     text-shadow: 0 1px 2px #000; will-change: transform, opacity; transition: opacity .25s; }
   .lbl::before { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 12px; background: linear-gradient(rgba(255,255,255,.5), transparent); }
-  .lbl.ent { background: rgba(8, 12, 20, .8); border-color: rgba(255, 255, 255, .45); font-weight: 600; pointer-events: auto; cursor: pointer; }
-  .lbl.ent:hover { border-color: #ffd27a; }
+  /* (no label takes a touch or the mouse: a pinch or a drag that starts on one still moves the
+     view. A tap on an entrance's name, or a place's with a note, is found from the view: see tapLabel) */
+  .lbl.ent { background: rgba(8, 12, 20, .8); border-color: rgba(255, 255, 255, .45); font-weight: 600; }
+  .lbl.hover { border-color: #ffd27a; }
   .lbl.ent .cam { margin-left: 5px; opacity: .85; }
   /* a place with a note from the cave's guide: a dot, and a card when tapped */
-  .lbl.has-note { pointer-events: auto; cursor: pointer; }
-  .lbl.has-note:hover { border-color: #ffd27a; }
   .lbl.has-note::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 1px 6px; border-radius: 50%; background: #ffd27a; vertical-align: middle; }
   .gnote { margin-top: 6px; padding: 5px 9px; border-left: 3px solid #ffd27a; border-radius: 0 8px 8px 0; background: rgba(255, 210, 122, .08);
     font-size: 12.5px; line-height: 1.45; color: var(--text); white-space: normal; }
@@ -369,7 +369,21 @@
     #route h2::after { content: "\25B4"; font-size: 11px; color: var(--muted); }
     #route.compact h2::after { content: "\25BE"; }
     #route.compact .pick, #route.compact #r-stats, #route.compact #r-prof,
-    #route.compact #r-steps { display: none; }
+    #route.compact #r-steps, #route.compact .rtools { display: none; }
+    /* folded down, the step takes less room: a smaller junction, and its notes (from the
+       cave's route description) to three lines, the rest when tapped */
+    #route.compact #r-card .turn.jn, #route.compact #r-card .turn #r-jn { width: 72px; height: 72px; }
+    #route.compact #r-g .gnote { cursor: pointer; }
+    #route.compact #r-g .gx { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    #route.compact #r-g.open .gx { display: block; }
+    #route.compact #r-m { -webkit-line-clamp: 1; }
+    /* and smallest, pulled further down: only what to do and the buttons, for the most cave */
+    #route.mini #r-card .turn, #route.mini #r-n, #route.mini #r-m, #route.mini .here, #route.mini #r-media { display: none; }
+    #route.mini #r-card { padding: 7px 10px; }
+    #route.mini #r-card .d { margin: 0; font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    #route.mini #r-g .gnote { margin-top: 4px; padding: 2px 8px; }
+    #route.mini #r-g .gx, #route.mini #r-g.open .gx { display: -webkit-box; -webkit-line-clamp: 1; }
+    #route.mini .nav .btn { padding: 10px 0; }
     /* a sheet: pull the handle up for more, down for less */
     #route .grab { display: block; flex: none; height: 22px; margin: -12px -14px -8px; cursor: grab; touch-action: none; position: relative; }
     #route .grab span { position: absolute; left: 50%; top: 8px; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: rgba(255, 255, 255, .4); }
@@ -2988,6 +3002,8 @@ function junctionSvg(s) {
 {
   let sx = null, sy = null;
   $('r-card').addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  // a note cut short on the folded sheet: tap it for the rest (and again for less)
+  $('r-g').addEventListener('click', e => { if (!e.target.closest('a')) $('r-g').classList.toggle('open'); });
   $('r-card').addEventListener('pointerup', e => {
     if (sx === null) return;
     const dx = e.clientX - sx, dy = e.clientY - sy;
@@ -3025,7 +3041,7 @@ function addNotes() {
   }
   steps.sort((x, y) => x.i - y.i || (x.kind === 'end') - (y.kind === 'end') || (x.kind === 'via') - (y.kind === 'via'));
 }
-const notesHtml = s => (s.notes || []).map(q => `<div class="gnote">${q.t === s.at ? '' : `<b class="gt">${escHtml(q.t)}:</b> `}${q.note}</div>`).join('');
+const notesHtml = s => (s.notes || []).map(q => `<div class="gnote"><div class="gx">${q.t === s.at ? '' : `<b class="gt">${escHtml(q.t)}:</b> `}${q.note}</div></div>`).join('');
 
 function openRoute(fromName, toName, step = 0, fly = true, via = [], another = routeAnother) {
   const a = placeBy(fromName), b = placeBy(toName), stops = via.map(placeBy);
@@ -3074,7 +3090,7 @@ function openRoute(fromName, toName, step = 0, fly = true, via = [], another = r
   });
   steps.sort((x, y) => x.i - y.i || (x.kind === 'end') - (y.kind === 'end') || (x.kind === 'via') - (y.kind === 'via'));
   addNotes();
-  onRoute = new Set(route.passages().map(([, t]) => t).concat([fromName, toName]));
+  onRoute = new Set(route.passages().map(([, t]) => t).concat([fromName, toName], steps.flatMap(s => (s.notes || []).map(q => q.t))));
   const st = route.stats();
   $('r-stats').innerHTML = [
     `<span class="chip"><b>${fmtM(st.length)}</b></span>`,
@@ -3290,7 +3306,7 @@ function goStep(k, fly = true, whole = false) {
     : s.kind === 'end' ? `Arrived · ${fmtM(route.length)}`
     : `${s.num ? `Step ${s.num} of ${steps.count} · ` : ''}after ${fmtM(route.chain[s.i] - prevD)} · ${fmtM(route.length - route.chain[s.i])} to go`;
   $('r-d').textContent = s.text;
-  $('r-g').innerHTML = notesHtml(s);
+  $('r-g').innerHTML = notesHtml(s); $('r-g').classList.remove('open');
   const stn = G.stn[route.nodes[s.i]];
   $('r-m').innerHTML = [route.passageAt(s.i) && `in <b>${route.passageAt(s.i)}</b>`, `${Math.round(route.p(s.i)[2])} m`, FEATURES.directions && stn && `stn ${stn}`].filter(Boolean).join(' · ');
   $('r-prev').disabled = false; $('r-next').disabled = cur === steps.length - 1;
@@ -3481,18 +3497,19 @@ $('r-open').onclick = () => !$('route').hidden ? closeRoute()
   : TRIPS.length ? showRoute(TRIPS[0].from, TRIPS[0].to, 0, TRIPS[0].via)
   : showRoute(ENTS[0], ENTS[1] || PLACES.find(p => p.name !== ENTS[0])?.name);
 $('r-close').onclick = closeRoute;
-// On a phone the route panel is a sheet at the bottom with three heights:
-// peek (the step and its buttons), half (the pickers, profile and the steps
-// too) and full (nearly the whole screen). Drag
-// the handle or the title to any height and it settles at the nearest; a
-// tap goes between peek and half.
+// On a phone the route panel is a sheet at the bottom with four heights:
+// mini (only what to do, and the buttons), peek (the step and its buttons),
+// half (the pickers, profile and the steps too) and full (nearly the whole
+// screen). Drag the handle or the title to any height and it settles at the
+// nearest; a tap goes between peek and half (and from mini, up to peek).
 {
   const sheet = $('route');
   let drag = null, peekH = 230;
-  const state = () => sheet.classList.contains('compact') ? 'peek' : sheet.classList.contains('full') ? 'full' : 'half';
+  const state = () => sheet.classList.contains('mini') ? 'mini' : sheet.classList.contains('compact') ? 'peek' : sheet.classList.contains('full') ? 'full' : 'half';
   const setSheet = st => {
     sheet.classList.remove('dragging'); sheet.style.height = '';
-    sheet.classList.toggle('compact', st === 'peek');
+    sheet.classList.toggle('compact', st === 'peek' || st === 'mini');
+    sheet.classList.toggle('mini', st === 'mini');
     sheet.classList.toggle('full', st === 'full');
     document.body.classList.toggle('sheet-full', st === 'full');
     if (route) { drawProfile(); drawProfileMarker(); }
@@ -3510,17 +3527,17 @@ $('r-close').onclick = closeRoute;
     if (!drag.moved && Math.abs(dy) < 6) return;
     if (!drag.moved) {
       drag.moved = true;
-      sheet.classList.remove('compact', 'full'); sheet.classList.add('dragging');
+      sheet.classList.remove('compact', 'mini', 'full'); sheet.classList.add('dragging');
       document.body.classList.remove('sheet-full');
     }
-    sheet.style.height = `${Math.max(140, Math.min(innerHeight - 24, drag.h - dy))}px`;
+    sheet.style.height = `${Math.max(110, Math.min(innerHeight - 24, drag.h - dy))}px`;
   };
   const up = () => {
     if (!drag) return;
     const d = drag; drag = null;
     if (!d.moved) { setSheet(d.st === 'peek' ? 'half' : 'peek'); return; }
     const h = sheet.getBoundingClientRect().height;
-    const snaps = [['peek', peekH], ['half', innerHeight * 0.62], ['full', innerHeight - 24]];
+    const snaps = [['mini', Math.min(160, peekH - 70)], ['peek', peekH], ['half', innerHeight * 0.62], ['full', innerHeight - 24]];
     setSheet(snaps.reduce((a, b) => Math.abs(b[1] - h) < Math.abs(a[1] - h) ? b : a)[0]);
   };
   for (const el of [$('r-grab'), sheet.querySelector('.rhead')]) {
@@ -3529,7 +3546,7 @@ $('r-close').onclick = closeRoute;
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
   }
-  sheetTo = st => { if (state() === 'peek' || st === 'full' || st === 'peek') setSheet(st); };
+  sheetTo = st => { if (state() === 'peek' || state() === 'mini' || st === 'full' || st === 'peek') setSheet(st); };
   $('r-grab').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSheet(state() === 'peek' ? 'half' : 'peek'); } });
 }
 const comboFor = (which, onPick) => combo($(`r-${which}`), $(`r-${which}-opts`), {
@@ -3745,16 +3762,49 @@ function openEntrance(t) {
 }
 $('ec-x').onclick = () => { $('ent-card').hidden = true; };
 names.forEach(n => {
-  if (!n.entrance) return;
-  if (ENT_PHOTO.has(n.t)) { const c = document.createElement('span'); c.className = 'cam'; c.innerHTML = '&#128247;'; n.el.appendChild(c); n.w = 0; }
-  n.el.title = `${n.t}: about this entrance`;
-  n.el.addEventListener('click', () => openEntrance(n.t));
+  if (!n.entrance || !ENT_PHOTO.has(n.t)) return;
+  const c = document.createElement('span'); c.className = 'cam'; c.innerHTML = '&#128247;'; n.el.appendChild(c); n.w = 0;
 });
-names.forEach(n => {
-  if (n.entrance || !n.note) return;
-  n.el.title = `${n.t}: what the guide says`;
-  n.el.addEventListener('click', () => openEntrance(n.t));
-});
+// The names don't take touches (a pinch or a drag starting on one would go nowhere, and with a
+// cave's places named there's one under most fingers), so a tap or click on the view finds the
+// entrance's name, or the noted place's, under it, and opens its card. The mouse over one
+// marks it, as a link.
+const tappable = names.filter(n => n.entrance || n.note);
+function labelAt(x, y, pad = 0) {
+  let best = null, bd = Infinity;
+  for (const n of tappable) {
+    if (!(+n.op > 0.05)) continue;
+    const r = n.el.getBoundingClientRect();
+    if (x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) continue;
+    const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
+    if (d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+{
+  let down = null, hover = null, fingers = 0;
+  canvas.addEventListener('pointerdown', e => {
+    fingers++;
+    down = fingers === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null;
+  }, true);
+  const lift = e => { fingers = Math.max(0, fingers - 1); return e; };
+  canvas.addEventListener('pointercancel', e => { lift(e); down = null; }, true);
+  canvas.addEventListener('pointerup', e => {
+    lift(e);
+    const d = down; down = null;
+    if (!d || d.id !== e.pointerId || picking || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (performance.now() - d.t > 500 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+    const n = labelAt(e.clientX, e.clientY, e.pointerType === 'touch' ? 8 : 0);
+    if (n) openEntrance(n.t);
+  }, true);
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || e.buttons) return;
+    const n = labelAt(e.clientX, e.clientY);
+    if (n === hover) return;
+    hover?.el.classList.remove('hover'); n?.el.classList.add('hover'); hover = n;
+    canvas.style.cursor = n ? 'pointer' : '';
+  });
+}
 
 function openMedia(k) {
   const m = MEDIA[k];
@@ -4223,7 +4273,7 @@ function placeLabels() {
     const d = v.distanceTo(camera.position);
     v.project(camera);
     return { n, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, d, front: v.z < 1 };
-  }).sort((a, b) => (ends(b.n) - ends(a.n)) || (b.n.entrance - a.n.entrance) || a.d - b.d);
+  }).sort((a, b) => (ends(b.n) - ends(a.n)) || (b.n.entrance - a.n.entrance) || (route ? onRoute.has(b.n.t) - onRoute.has(a.n.t) : 0) || a.d - b.d);
   for (const o of order) {
     const { n } = o;
     if (!n.w) n.w = n.el.offsetWidth || 80;
@@ -4233,7 +4283,7 @@ function placeLabels() {
     // (a whole area's entrances pile up otherwise), except a route's two ends
     if (show && !ends(n)) show = !taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
     if (show) taken.push(box);
-    const dim = route && !n.entrance && !onRoute.has(n.t) ? 0.4 : 1;   // a route's own passages stand out
+    const dim = route && !n.entrance && !onRoute.has(n.t) ? 0.3 : 1;   // a route's own passages and places stand out (and go first where names would overlap)
     const opacity = show ? (n.entrance ? '1' : (dim * Math.max(0.35, Math.min(1, 1600 / o.d))).toFixed(2)) : '0';
     if (opacity !== n.op) { n.op = opacity; n.el.style.opacity = opacity; }
     if (show) {      // (a hidden one isn't moved: two style writes fewer, for most of them)
