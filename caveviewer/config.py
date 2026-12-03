@@ -27,6 +27,7 @@ BASE = {
     'drawn': {'type': 'none'},
     'walls': None,
     'media': [],
+    'guide': {},
     'georef': {},
     'features': {f: True for f in FEATURES},
 }
@@ -99,6 +100,9 @@ class Config:
                 raise ConfigError(f'{where}: media[{k}]: no file {m["file"]}')
             if m.get('place') == 'survey' and not m.get('origin'):
                 raise ConfigError(f'{where}: media[{k}]: a model lined up with the survey (place survey) needs its origin')
+        g = c['guide'] or {}
+        if not isinstance(g, dict) or not isinstance(g.get('notes', {}), dict) or not all(isinstance(v, str) for k, v in g.get('notes', {}).items()):
+            raise ConfigError(f'{where}: guide needs notes, an object of place name -> its note (HTML)')
         c.setdefault('path', c['id'])
         return c
 

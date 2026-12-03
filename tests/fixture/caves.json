@@ -23,6 +23,8 @@
      "notice": "Made up: <a href=\"https://example.org/club\">a club</a> and a callout.", "notice_short": "Not a guide for a trip.",
      "access": {"url": "https://example.org/access/tiny", "label": "the Test Access Guide's page for Tiny Cave"},
      "registry": {"url": "https://example.org/registry?id=1", "label": "the Test Cave Registry"},
+     "guide": {"credit": "<a href=\"https://example.org/guide.pdf\">the Tiny Cave route description</a>",
+               "notes": {"The Fork": "Keep <b>left</b>: the right branch is tight.", "The Pitch": "A 7 m pitch: rope needed.", "Nowhere Chamber": "Not in the survey."}},
      "media": [
        {"kind": "photo", "at": "The Pitch", "file": "media/formation.jpg", "title": "A formation", "caption": "Made up for the tests.", "facing": 90},
        {"kind": "photo", "at": "Tiny Entrance", "file": "media/formation.jpg", "title": "The entrance", "caption": "Made up for the tests."},

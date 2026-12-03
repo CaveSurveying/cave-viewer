@@ -184,6 +184,33 @@ with the centreline and names on it:
 
 ![Redhouse Lane Swallet's plan from the surveyors' PocketTopo sketches, placed on the survey as an image](docs/images/redhouse-plan.jpg)
 
+### A route description's notes
+
+A cave's `guide` puts what its route description says about its places into the
+view: each note goes with a place (an entrance, a place or a passage name).
+A dot marks the place's name; tap it for the note, with **Route here** and
+**Route from here**. A route that passes the place shows its note at the step
+there (or in a step of its own, *At Farr Duck*), on the step card, in the list
+of steps and on the printed card, with where the notes come from.
+
+```json
+"guide": {
+  "credit": "the <a href=\"https://example.org/route-description.pdf\">Redhouse Lane Swallet route description</a> (May 2026)",
+  "notes": {
+    "Farr Duck": "An 8 m duck with a line through it. Minimal airspace in high water.",
+    "Snow Flake Passage": "<b>No access beyond the tape</b>, to protect the floor."
+  }
+}
+```
+
+The directions themselves are still worked out from the centreline: the notes
+add what a caver who knows the cave would tell you there. Keep them short, and
+to what matters at that spot (the duck sumps in high water, the climb is hard
+to reverse, stay left of the tape); the cave's `about` page is the place for the
+rest. A note for a name the cave doesn't have is reported by the build and left
+out. [gb.forest-of-dean.caves-and-mines](https://github.com/CaveSurveying/gb.forest-of-dean.caves-and-mines)'s
+Redhouse Lane Swallet is a full example.
+
 ### Photos and 3D models at places in the cave
 
 A cave's `media` pins photos and 3D models (LiDAR or photogrammetry scans, as

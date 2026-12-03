@@ -149,6 +149,14 @@
             }}
           ]
         },
+        "guide": {
+          "type": "object",
+          "description": "What the cave's route description says about its places: each note shown on the place's card (tap its name, marked with a dot) and at a route's step where the route passes it, with the credit.",
+          "properties": {
+            "credit": {"type": "string", "description": "HTML: where the notes come from (the route description, with a link), shown with them."},
+            "notes": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Place name (an entrance, a place or a passage name) -> its note, HTML. Short: what matters at that spot."}
+          }
+        },
         "media": {
           "type": "array",
           "description": "Photos and 3D models pinned to places in the cave, marked on the 3D view and plan, and on a route's steps near them.",

@@ -74,6 +74,16 @@ class Build(unittest.TestCase):
         plain = open(os.path.join(self.out, 'plain', 'index.html'), encoding='utf-8').read()
         self.assertIn('<p id="t-notice"></p>', plain)
 
+    def test_guide(self):
+        s = self.scene('tiny')
+        notes = {n['t']: n.get('note') for n in s['names']}
+        self.assertEqual(notes['The Fork'], 'Keep <b>left</b>: the right branch is tight.')
+        self.assertEqual(notes['The Pitch'], 'A 7 m pitch: rope needed.')
+        self.assertIsNone(notes['The End'])
+        self.assertIn('route description', s['guide']['credit'])
+        self.assertIn("guide: 'Nowhere Chamber' is no entrance", self.log)    # (a note for a place the cave hasn't: said, and left out)
+        self.assertNotIn('guide', self.scene('plain'))
+
     def test_entrance_card(self):
         """Each entrance has its grid reference and lat/long, and links to the other views of it
         (the plain copy of Tiny Cave has the same entrance, and the same name for it)."""
