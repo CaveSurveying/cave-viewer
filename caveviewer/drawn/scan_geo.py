@@ -28,16 +28,20 @@ class Geo:
     def params(self, e, n):
         """The blended fit (A, B) at points (arrays of E and N)."""
         e, n = np.asarray(e, float), np.asarray(n, float)
+        if not self.local or not e.size:          # (one fit for the whole drawing: nothing to blend)
+            return np.full(e.shape, self.g[0]), np.full(e.shape, self.g[1])
         fx, fy = e / self.cell - 0.5, n / self.cell - 0.5
         i0, j0 = np.floor(fx).astype(int), np.floor(fy).astype(int)
         tx, ty = fx - i0, fy - j0
         A = np.zeros(e.shape, complex); B = np.zeros(e.shape, complex)
         for di, dj, w in ((0, 0, (1 - tx) * (1 - ty)), (1, 0, tx * (1 - ty)), (0, 1, (1 - tx) * ty), (1, 1, tx * ty)):
             ii, jj = i0 + di, j0 + dj
-            keys = np.unique(np.stack([ii.ravel(), jj.ravel()], 1), axis=0)
             a = np.zeros(e.shape, complex); b = np.zeros(e.shape, complex)
-            for ki, kj in keys:
+            # (the squares these points are in: a handful, so try each rather than sort a million keys)
+            for ki, kj in ((ki, kj) for ki in range(int(ii.min()), int(ii.max()) + 1) for kj in range(int(jj.min()), int(jj.max()) + 1)):
                 m = (ii == ki) & (jj == kj)
+                if not m.any():
+                    continue
                 fa, fb = self._fit(ki, kj)
                 a[m] = fa; b[m] = fb
             A += w * a; B += w * b

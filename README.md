@@ -159,7 +159,10 @@ and in a small box on a page that scrolls, the scroll wheel zooms it.
 <img src="docs/images/phone-route.jpg" alt="A route step on a phone: the junction diagram, the direction and the passage, with the cave around it" width="300" align="right">
 
 - The route panel becomes a sheet at the bottom: pull it up for the whole
-  route, down for the cave.
+  route, down for the cave, and further down for only what to do next and
+  the buttons. A note there is cut short: tap it for the rest.
+- The names never get in the way of a pinch or a drag: a tap on an
+  entrance's name, or a noted place's, still opens its card.
 - **Works offline**: the page keeps everything it needs (the survey, the
   ground, the imagery you've seen and the drawn survey) once it's been opened
   with a signal, and a new build replaces the saved copy next time.
@@ -467,6 +470,13 @@ finds the entrance triangles on the drawing (red), matches them to the
 survey's entrances, then moves, turns and scales the drawing so the most
 stations sit on its passages, for the whole cave and then each 250 m
 square. It writes the cave's `drawn.fit`.
+
+Fit it on any size of the drawing, then draw it out bigger for the build:
+the fit keeps the size it was made on, and is scaled to the image. A
+drawing sharper than the close-up tiles (0.125 m a pixel) also gets the
+closest level, as a Therion plan does, so its smallest writing can be read
+close up: a PDF survey at 1:500 drawn out at 200 dots to the inch is about
+0.06 m a pixel (`pdftoppm -r 200 -png -singlefile survey.pdf drawing`).
 
 ## Versions
 
