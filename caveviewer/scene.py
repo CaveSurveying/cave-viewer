@@ -608,6 +608,7 @@ def build(cfg, cave, out_dir, chromium=None):
     }
     if cave['media']:
         scene['media'] = media(cfg, cave, out_dir, ox, oy, g, names)
+    guide(cave, names, scene)
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, 'scene.json'), 'w') as f:
         json.dump(scene, f, separators=(',', ':'))
@@ -640,6 +641,23 @@ def entrance_links(cfg, cave, station, name):
             target = (c['page'] if c.get('page') else c['path']).strip('/') + '/'
             out.append({'title': c['name'], 'url': os.path.relpath(target, cave['path'].strip('/')).replace(os.sep, '/') + '/'})
     return out
+
+
+def guide(cave, names, scene):
+    """The cave's own notes on its places (guide.notes: place name -> note, HTML), from a
+    route description, say: each kept with its place, for the view to show on the place's card
+    and on a route's step where the route passes it, with where they come from (guide.credit)."""
+    g = cave.get('guide') or {}
+    notes = {k: v for k, v in (g.get('notes') or {}).items() if not k.startswith('_')}
+    if not notes:
+        return
+    by = {n['t']: n for n in names}
+    for t, v in notes.items():
+        if t in by:
+            by[t]['note'] = v
+        else:
+            print(f'{cave["name"]}: guide: {t!r} is no entrance, place or passage here: its note left out', file=sys.stderr)
+    scene['guide'] = {'credit': g.get('credit', '')}
 
 
 def media(cfg, cave, out_dir, ox, oy, g, names):
