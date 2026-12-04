@@ -226,6 +226,16 @@
   .opts .opt { padding: 5px 10px; font-size: 13px; color: var(--text); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .opts .opt.on { background: rgba(120, 170, 255, .22); }
   .opts .none { padding: 6px 10px; font-size: 12px; color: var(--muted); }
+  .opts { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  /* On a touch screen: fields at 16px, which iOS doesn't zoom the page into, names
+     in the list far enough apart for a finger, and no zooming the page with a
+     double tap (pinching the cave is the 3D view's) */
+  @media (pointer: coarse) {
+    #route .combo input, #route select, #pickbar select { font-size: 16px; padding-top: 6px; padding-bottom: 6px; }
+    .opts .opt { padding: 10px 12px; font-size: 15px; }
+    .opts .grp { padding: 10px 12px 3px; }
+    #route, #panel, #title, .opts, #ent-card { touch-action: manipulation; }
+  }
   #r-swap { grid-row: 1 / 3; grid-column: 2; width: 30px; height: 30px; border-radius: 8px; background: rgba(255, 255, 255, .07);
     border: 1px solid rgba(255, 255, 255, .12); color: var(--text); cursor: pointer; font-size: 15px; }
   #r-swap:hover { background: rgba(255, 255, 255, .15); }
@@ -3208,7 +3218,10 @@ function overview() {
   const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const a = route.p(0), b = route.p(route.nodes.length - 1);
   const az = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2;     // side on to the way
-  const dist = Math.max(160, Math.max(size.x, size.z) * 1.15) * Math.max(1, Math.pow(1.3 / camera.aspect, 0.85));
+  // (on a phone, to fit between the title and the route's sheet: see frameView)
+  let h = innerHeight;
+  if (innerWidth <= 640 && !$('route').hidden) h = Math.max(160, $('route').getBoundingClientRect().top - $('title').getBoundingClientRect().bottom);
+  const dist = Math.max(160, Math.max(size.x, size.z) * 1.15) * Math.max(1, Math.pow(1.3 * h / innerWidth, 0.85)) * innerHeight / h;
   if (drawn.on) return planView(c, dist * 1.4);
   const el = 0.75;
   return { pos: new THREE.Vector3(c.x + dist * Math.cos(el) * Math.sin(az), c.y + dist * Math.sin(el), c.z - dist * Math.cos(el) * Math.cos(az)), target: c };
@@ -3239,7 +3252,7 @@ function showOverview(fly = true) {
   $('r-steps').scrollTop = 0;
   if ($('pm-l')) { $('pm-l').setAttribute('visibility', 'hidden'); $('pm-c').setAttribute('visibility', 'hidden'); }
   routeHash = routeQuery(); writeHash();
-  if (innerWidth <= 640) sheetTo('half');
+  if (innerWidth <= 640) sheetTo(foldSheet ? 'peek' : 'half');
   if (fly) flyTo(overview());
 }
 
@@ -3416,6 +3429,20 @@ function defaultTo(from) {
   const same = PLACES.filter(p => COMP[p.node] === COMP[f.node] && p.name !== from);
   return (same.find(p => ENTSET.has(p.name)) || same[0] || { name: routeTo }).name;
 }
+// A page zoomed in by accident (iOS zooms into a field it thinks too small to
+// read) has the 3D view taking every pinch, so it couldn't be zoomed out again:
+// once a field is done with, or the cave is touched, back to the page's own size
+const vpMeta = document.querySelector('meta[name=viewport]');
+function unzoom() {
+  if (!(window.visualViewport?.scale > 1.01) || !vpMeta || vpMeta.dataset.was) return;
+  vpMeta.dataset.was = vpMeta.content;
+  vpMeta.content += ', maximum-scale=1';
+  setTimeout(() => { vpMeta.content = vpMeta.dataset.was; delete vpMeta.dataset.was; }, 400);
+}
+canvas.addEventListener('pointerdown', unzoom, true);
+// a route chosen with the fields (a place, or a trip), or opened from a link,
+// folds a phone's sheet down, to see it in the cave: the title opens it again
+let foldSheet = false;
 // (o: committed(), the name chosen now; choices(), the groups to list; none(), what to say
 // when nothing matches; onPick(name); onClose(), if it's wanted)
 function combo(input, box, o) {
@@ -3444,22 +3471,37 @@ function combo(input, box, o) {
     box.querySelectorAll('.opt').forEach(el => el.classList.toggle('on', +el.dataset.k === on));
     if (scroll && on >= 0) box.querySelector(`.opt[data-k="${on}"]`)?.scrollIntoView({ block: 'nearest' });
   }
-  function place() {                                      // below the field where there's room, else above it
-    const r = input.getBoundingClientRect(), below = innerHeight - r.bottom - 8, above = r.top - 8;
+  // below the field where there's room, else above it: in what can be seen (on a
+  // phone, above the keyboard; and if the page is zoomed, what's on the screen)
+  function place() {
+    const r = input.getBoundingClientRect(), vv = window.visualViewport;
+    const top = vv ? vv.offsetTop : 0, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+    const below = bottom - r.bottom - 8, above = r.top - top - 8;
     const down = below >= Math.min(240, above);
-    Object.assign(box.style, { left: `${r.left}px`, width: `${r.width}px`, maxHeight: `${Math.min(320, down ? below : above)}px`,
+    Object.assign(box.style, { left: `${r.left}px`, width: `${r.width}px`, maxHeight: `${Math.max(80, Math.min(320, down ? below : above))}px`,
       top: down ? `${r.bottom + 4}px` : '', bottom: down ? '' : `${innerHeight - r.top + 4}px` });
   }
   function open() { input.dataset.typed = ''; render(); place(); box.hidden = false; input.setAttribute('aria-expanded', 'true'); }
-  function close() { box.hidden = true; input.setAttribute('aria-expanded', 'false'); input.value = committed() || ''; input.dataset.typed = ''; o.onClose?.(); }
-  function pick(k) { const n = shown[k]; close(); if (n != null && n !== committed()) o.onPick(n); input.blur(); }
+  function close() {
+    if (!box.hidden) unzoom();
+    box.hidden = true; input.setAttribute('aria-expanded', 'false'); input.value = committed() || ''; input.dataset.typed = ''; o.onClose?.();
+  }
+  function pick(k) { const n = shown[k]; close(); input.blur(); if (n != null && n !== committed()) { foldSheet = true; o.onPick(n); foldSheet = false; } }
   input.addEventListener('focus', () => { open(); input.select(); });
   input.addEventListener('input', () => { input.dataset.typed = '1'; render(); place(); box.hidden = false; });
   // (a stop's field goes when the stops change: then so do these)
-  const moved = () => { if (!box.isConnected) { removeEventListener('resize', moved); $('route').removeEventListener('scroll', moved); } else if (!box.hidden) place(); };
+  const moved = () => { if (!box.isConnected) { removeEventListener('resize', moved); $('route').removeEventListener('scroll', moved); visualViewport?.removeEventListener('resize', moved); visualViewport?.removeEventListener('scroll', moved); document.removeEventListener('pointerdown', away, true); } else if (!box.hidden) place(); };
   addEventListener('resize', moved);
   $('route').addEventListener('scroll', moved);
-  input.addEventListener('blur', () => setTimeout(close, 120));
+  visualViewport?.addEventListener('resize', moved);      // (a phone's keyboard coming and going)
+  visualViewport?.addEventListener('scroll', moved);
+  // The list stays open while it's in use, with or without the field's focus
+  // (a phone may put its keyboard away as the list is scrolled): a tap on a
+  // name picks it, a drag scrolls the list, and a tap anywhere else closes it.
+  let press = null, used = 0;
+  const away = e => { if (!box.isConnected) return moved(); if (!box.hidden && e.target !== input && !box.contains(e.target)) close(); };
+  document.addEventListener('pointerdown', away, true);
+  input.addEventListener('blur', () => setTimeout(() => { if (!press && performance.now() - used > 700 && document.activeElement !== input) close(); }, 120));
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
@@ -3468,19 +3510,31 @@ function combo(input, box, o) {
     } else if (e.key === 'Enter') { e.preventDefault(); if (on >= 0) pick(on); }
     else if (e.key === 'Escape') { e.preventDefault(); close(); input.blur(); }
   });
-  box.addEventListener('pointerdown', e => {               // (pointerdown: before the input loses focus)
+  box.addEventListener('pointerdown', e => {
     const el = e.target.closest('.opt');
-    if (el) { e.preventDefault(); pick(+el.dataset.k); }
+    used = performance.now();
+    if (e.pointerType === 'mouse') { e.preventDefault(); if (el) pick(+el.dataset.k); return; }   // (before the field loses focus)
+    press = { x: e.clientX, y: e.clientY, k: el ? +el.dataset.k : null };
   });
+  box.addEventListener('pointerup', e => {
+    const p = press; press = null; used = performance.now();
+    if (p && p.k != null && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) { e.preventDefault(); pick(p.k); }
+  });
+  box.addEventListener('pointercancel', () => { press = null; used = performance.now(); });   // (the list scrolling)
+  box.addEventListener('scroll', () => { used = performance.now(); if (press) press.k = null; }, { passive: true });
+  box.addEventListener('mousedown', e => e.preventDefault());   // (a phone's late mouse events: keep the field's focus)
   box.addEventListener('click', e => e.preventDefault());   // (inside the label: don't focus the field again)
-  box.addEventListener('pointermove', e => { const el = e.target.closest('.opt'); if (el && +el.dataset.k !== on) { on = +el.dataset.k; mark(false); } });
+  box.addEventListener('pointermove', e => {
+    if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) >= 10) press.k = null;
+    if (e.pointerType !== 'mouse') return;
+    const el = e.target.closest('.opt'); if (el && +el.dataset.k !== on) { on = +el.dataset.k; mark(false); } });
 }
 // the cave's trips (names.json): ready-made routes through places in turn
 const TRIPS = (S.trips || []).map(t => ({ name: t.name, from: t.via[0], to: t.via[t.via.length - 1], via: t.via.slice(1, -1) }))
   .filter(t => [t.from, t.to, ...t.via].every(placeBy));
 $('r-trip').innerHTML = '<option value="">Choose a trip&hellip;</option>' + TRIPS.map(t => `<option>${escHtml(t.name)}</option>`).join('');
 $('r-trip-row').hidden = !TRIPS.length;
-$('r-trip').onchange = e => { const t = TRIPS.find(t => t.name === e.target.value); if (t) openRoute(t.from, t.to, 0, true, t.via); };
+$('r-trip').onchange = e => { const t = TRIPS.find(t => t.name === e.target.value); if (t) { foldSheet = true; openRoute(t.from, t.to, 0, true, t.via); foldSheet = false; } };
 // the ground is hidden while following a route (the slider brings it back),
 // and comes back as it was when the route is closed
 let groundBefore = null;
@@ -3669,7 +3723,9 @@ $('exag').addEventListener('click', writeHash);
     // be found here, as with an old saved copy of the page about to update)
     if (h.get('from') && h.get('to')) {
       routeHash = ['from', 'to', 'via', 'another', 'step'].filter(k => h.has(k)).map(k => `${k}=${encodeURIComponent(h.get(k))}`).join('&');
+      foldSheet = true;   // (a link to a route: see it in the cave first)
       showRoute(h.get('from'), h.get('to'), +h.get('step') || 0, h.get('via') ? h.get('via').split('|') : [], h.get('another') === '1');
+      foldSheet = false;
       writeHash();
     }
     else writeHash();
