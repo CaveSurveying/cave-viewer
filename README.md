@@ -160,7 +160,13 @@ and in a small box on a page that scrolls, the scroll wheel zooms it.
 
 - The route panel becomes a sheet at the bottom: pull it up for the whole
   route, down for the cave, and further down for only what to do next and
-  the buttons. A note there is cut short: tap it for the rest.
+  the buttons. A note there is cut short: tap it for the rest. A route
+  chosen there, or opened from a link, folds the sheet down to show it in the
+  cave; tap the sheet's title to change it.
+- Choosing a place: scroll its list with a finger (it stays open, keyboard
+  or not), tap a name to pick it, or tap anywhere else to leave it as it was.
+  The fields are big enough that the phone doesn't zoom the page into them,
+  and a page zoomed in by accident goes back as soon as the cave is touched.
 - The names never get in the way of a pinch or a drag: a tap on an
   entrance's name, or a noted place's, still opens its card.
 - **Works offline**: the page keeps everything it needs (the survey, the
