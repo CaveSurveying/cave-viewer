@@ -34,6 +34,9 @@
     font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden;
     -webkit-font-smoothing: antialiased; }
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  /* under an iPhone's clock and battery (a home-screen web app): a band of the page's own colour,
+     not the cave, which iOS blurs there */
+  body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 20; pointer-events: none; }
   .glass { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 14px;
     backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
     box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
@@ -698,7 +701,21 @@ const alt01 = z => (z - zBot) / (st.top - zBot);
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+// The view's size. A web app on an iPhone's home screen (iOS 26) is given an
+// innerHeight short of the screen, the bars it no longer has, which left a strip
+// under the view: there the view goes to the screen's edges. (navigator.standalone
+// is only an iPhone's and iPad's)
+let VW = innerWidth, VH = innerHeight;
+function viewSize() {
+  VW = innerWidth; VH = innerHeight;
+  if (navigator.standalone === true) {
+    const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+    VH = Math.max(VH, innerHeight >= innerWidth ? long : short);
+  }
+  for (const id of ['labels', 'media-marks']) document.getElementById(id).style.height = `${VH}px`;
+}
+viewSize();
+renderer.setSize(VW, VH);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -713,7 +730,7 @@ const scene = new THREE.Scene();
 }
 scene.fog = new THREE.FogExp2(0x05070c, 0.00028);
 
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.3, 30000);
+const camera = new THREE.PerspectiveCamera(45, VW / VH, 0.3, 30000);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
@@ -810,7 +827,7 @@ const legsWide = new LineSegments2(
   new LineMaterial({ linewidth: 2, vertexColors: true, toneMapped: false }));
 {
   legsWide.geometry.setColors(legs.geometry.attributes.color.array);
-  legsWide.material.resolution.set(innerWidth, innerHeight);
+  legsWide.material.resolution.set(VW, VH);
   world.add(legsWide);
 }
 const splays = lines(S.splays, { opacity: 0.5 });   // (faint, but not so faint they can't be found)
@@ -973,7 +990,7 @@ function groundTiles(pos, uv, alt) {
     if (!ground || !ground.visible) return;
     ground.updateWorldMatrix(true, false);
     local.copy(camera.position); ground.worldToLocal(local);
-    const sy = world.scale.y, f = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+    const sy = world.scale.y, f = VH / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     for (const t of tiles) {
       const dx = Math.max(t.x0 - local.x, 0, local.x - t.x1), dz = Math.max(t.z0 - local.z, 0, local.z - t.z1);
       const dy = Math.max(t.lo - local.y, 0, local.y - t.hi) * sy;
@@ -1146,7 +1163,7 @@ function sizeMask() {
   groundMat.uniforms.uRes.value.copy(r);
   maskA.setSize(Math.ceil(r.x / 3), Math.ceil(r.y / 3));
   maskB.setSize(Math.ceil(r.x / 3), Math.ceil(r.y / 3));
-  legsWide.material.resolution.set(innerWidth, innerHeight);
+  legsWide.material.resolution.set(VW, VH);
 }
 sizeMask();
 function renderMask() {
@@ -2581,8 +2598,8 @@ let titleAutoFold = !EMBEDDED && !STILL && (innerWidth <= 640 || innerHeight <= 
 controls.addEventListener('start', () => { if (titleAutoFold) { titleAutoFold = false; foldTitle(true); } });
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight); sizeMask();
+  viewSize(); camera.aspect = VW / VH; camera.updateProjectionMatrix();
+  renderer.setSize(VW, VH); sizeMask();
 });
 
 // -- routes ---------------------------------------------------------------------------------
@@ -2873,7 +2890,7 @@ const routeGroup = new THREE.Group();
 routeGroup.renderOrder = 5;
 world.add(routeGroup);
 const lineMats = [];
-const lineMat = o => { const m = new LineMaterial({ transparent: true, depthTest: false, toneMapped: false, ...o }); m.resolution.set(innerWidth, innerHeight); lineMats.push(m); return m; };
+const lineMat = o => { const m = new LineMaterial({ transparent: true, depthTest: false, toneMapped: false, ...o }); m.resolution.set(VW, VH); lineMats.push(m); return m; };
 const routeUnder = new Line2(new LineGeometry(), lineMat({ color: 0x8a6420, linewidth: 7, opacity: 0.85 }));
 const routeDash = new Line2(new LineGeometry(), lineMat({ color: 0xffd27a, linewidth: 4, dashed: true, dashSize: 14, gapSize: 9 }));
 const stepLine = new Line2(new LineGeometry(), lineMat({ color: 0x7fe3ff, linewidth: 7 }));
@@ -3225,9 +3242,9 @@ function overview() {
   const a = route.p(0), b = route.p(route.nodes.length - 1);
   const az = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2;     // side on to the way
   // (on a phone, to fit between the title and the route's sheet: see frameView)
-  let h = innerHeight;
+  let h = VH;
   if (innerWidth <= 640 && !$('route').hidden) h = Math.max(160, $('route').getBoundingClientRect().top - $('title').getBoundingClientRect().bottom);
-  const dist = Math.max(160, Math.max(size.x, size.z) * 1.15) * Math.max(1, Math.pow(1.3 * h / innerWidth, 0.85)) * innerHeight / h;
+  const dist = Math.max(160, Math.max(size.x, size.z) * 1.15) * Math.max(1, Math.pow(1.3 * h / innerWidth, 0.85)) * VH / h;
   if (drawn.on) return planView(c, dist * 1.4);
   const el = 0.75;
   return { pos: new THREE.Vector3(c.x + dist * Math.cos(el) * Math.sin(az), c.y + dist * Math.sin(el), c.z - dist * Math.cos(el) * Math.cos(az)), target: c };
@@ -3686,7 +3703,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'p') { e.preventDefault(); goStep(cur - 1); }
   if (e.key === 'Escape') closeRoute();
 });
-addEventListener('resize', () => { lineMats.forEach(m => m.resolution.set(innerWidth, innerHeight)); if (route) { drawProfile(); drawProfileMarker(); } });
+addEventListener('resize', () => { lineMats.forEach(m => m.resolution.set(VW, VH)); if (route) { drawProfile(); drawProfileMarker(); } });
 // The address: the route (#from=…&to=…&step=…) and a few of the view's
 // settings, only those changed from how the page starts, so a link opens
 // the view as it was shared: plan=1 (the drawn survey's 2D plan), vs (the
@@ -3789,7 +3806,7 @@ function placeMedia() {
     _mv.copy(toWorld(m.p)).project(camera);
     const vis = _mv.z < 1 && _mv.z > -1 && Math.abs(_mv.x) < 1.1 && Math.abs(_mv.y) < 1.1;
     marks[k].style.display = vis ? '' : 'none';
-    if (vis) { marks[k].style.left = `${(_mv.x + 1) / 2 * innerWidth}px`; marks[k].style.top = `${(1 - _mv.y) / 2 * innerHeight - 4 - STACK[k] * 26}px`; }
+    if (vis) { marks[k].style.left = `${(_mv.x + 1) / 2 * VW}px`; marks[k].style.top = `${(1 - _mv.y) / 2 * VH - 4 - STACK[k] * 26}px`; }
   });
 }
 // -- an entrance's card, or a place's ------------------------------------------------------------
@@ -4317,12 +4334,12 @@ function placeLabels() {
     P(n.p, v); v.y *= world.scale.y;
     const d = v.distanceTo(camera.position);
     v.project(camera);
-    return { n, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, d, front: v.z < 1 };
+    return { n, x: (v.x + 1) / 2 * VW, y: (1 - v.y) / 2 * VH, d, front: v.z < 1 };
   }).sort((a, b) => (ends(b.n) - ends(a.n)) || (b.n.entrance - a.n.entrance) || (route ? onRoute.has(b.n.t) - onRoute.has(a.n.t) : 0) || a.d - b.d);
   for (const o of order) {
     const { n } = o;
     if (!n.w) n.w = n.el.offsetWidth || 80;
-    let show = o.front && o.x > -50 && o.x < innerWidth + 50 && o.y > -20 && o.y < innerHeight + 20;
+    let show = o.front && o.x > -50 && o.x < VW + 50 && o.y > -20 && o.y < VH + 20;
     const box = [o.x - n.w / 2 - 4, o.y - 34, o.x + n.w / 2 + 4, o.y - 10];
     // the nearest first: one that would cover a nearer one waits until there's room
     // (a whole area's entrances pile up otherwise), except a route's two ends
@@ -4347,13 +4364,13 @@ function frameView() {
     const r = $('route').getBoundingClientRect();
     if (innerWidth <= 640) {
       const top = $('title').getBoundingClientRect().bottom;
-      y = Math.round(innerHeight / 2 - (top + r.top) / 2);
-    } else x = Math.round(innerWidth / 2 - r.left / 2);
+      y = Math.round(VH / 2 - (top + r.top) / 2);
+    } else x = Math.round(VW / 2 - r.left / 2);
   }
-  const key = `${x},${y},${innerWidth},${innerHeight}`;
+  const key = `${x},${y},${VW},${VH}`;
   if (key === viewOff) return;
   viewOff = key;
-  if (x || y) camera.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
+  if (x || y) camera.setViewOffset(VW, VH, x, y, VW, VH);
   else camera.clearViewOffset();
 }
 const clock = new THREE.Clock();
