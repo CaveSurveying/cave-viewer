@@ -34,6 +34,9 @@
     font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden;
     -webkit-font-smoothing: antialiased; }
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  /* under an iPhone's clock and battery (a home-screen web app): a band of the page's own colour,
+     not the cave, which iOS blurs there */
+  body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 20; pointer-events: none; }
   .glass { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 14px;
     backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
     box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
@@ -97,7 +100,7 @@
   #xr-ui .btn { padding: 11px 0; font-size: 14px; }
 
   /* controls */
-  #panel { position: fixed; left: 16px; bottom: max(34px, calc(env(safe-area-inset-bottom) + 26px)); width: 260px; padding: 12px 14px; }
+  #panel { position: fixed; left: 16px; bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px)); width: 260px; padding: 12px 14px; }
   #panel h2 { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
     display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
   #panel h2::after { content: "–"; font-size: 14px; letter-spacing: 0; }
@@ -126,7 +129,7 @@
   .btn:hover { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .25); }
 
   /* spin button */
-  #spin { position: fixed; right: 16px; bottom: max(34px, calc(env(safe-area-inset-bottom) + 26px)); width: 46px; height: 46px; border-radius: 50%;
+  #spin { position: fixed; right: 16px; bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px)); width: 46px; height: 46px; border-radius: 50%;
     display: grid; place-items: center; cursor: pointer; color: #fff; padding: 0; }
   #spin svg { width: 20px; height: 20px; }
   #spin.on svg { animation: rot 3s linear infinite; }
@@ -140,7 +143,7 @@
   #legend .cap { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
   /* compass */
-  #compass { position: fixed; right: 82px; bottom: max(34px, calc(env(safe-area-inset-bottom) + 26px)); width: 46px; height: 46px; border-radius: 50%; padding: 0; cursor: pointer; }
+  #compass { position: fixed; right: 82px; bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px)); width: 46px; height: 46px; border-radius: 50%; padding: 0; cursor: pointer; }
   #compass svg { width: 100%; height: 100%; pointer-events: none; }
   #compass { touch-action: none; cursor: grab; }
   #compass.on { box-shadow: 0 0 0 2px #7fe3ff, 0 0 18px rgba(127, 227, 255, .45); }
@@ -165,9 +168,17 @@
   .gnote b.gt { color: #ffd27a; font-weight: 600; }
   .gnote a { color: #ffd27a; }
 
-  #credits { position: fixed; left: 0; right: 0; bottom: 0; padding: 6px 16px max(6px, env(safe-area-inset-bottom)); font-size: 10.5px; color: rgba(220, 228, 240, .6);
-    text-align: right; pointer-events: none; text-shadow: 0 1px 2px #000; }
-  #credits a { color: inherit; pointer-events: auto; }
+  /* who made what: in the title card, folded to one word (so away with the card when it's folded),
+     and on the view only the imagery's own mark, as small as it goes */
+  #credits { max-width: 420px; margin: 10px 0 0; font-size: 11px; line-height: 1.45; color: var(--muted); }
+  #credits summary { cursor: pointer; list-style: none; width: max-content; }
+  #credits summary::-webkit-details-marker { display: none; }
+  #credits summary::after { content: ' \25BE'; font-size: 9px; }
+  #credits[open] summary::after { content: ' \25B4'; }
+  #credits > div { margin-top: 4px; }
+  #credits a { color: inherit; }
+  #img-mark { position: fixed; right: 8px; bottom: max(2px, env(safe-area-inset-bottom)); font-size: 9px; line-height: 1; color: rgba(220, 228, 240, .5);
+    text-shadow: 0 1px 2px #000; pointer-events: none; }
 
   /* loading */
   #loading { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, #0c1424 0%, #05070c 70%); z-index: 10; transition: opacity .8s; }
@@ -185,7 +196,7 @@
     color: #fff; background: rgba(255, 196, 92, .22); border-color: rgba(255, 210, 122, .45); cursor: pointer; }
   #title .rbtn:hover { background: rgba(255, 196, 92, .38); }
   #title .rbtn svg { width: 14px; height: 14px; }
-  #route { position: fixed; right: 16px; top: max(16px, env(safe-area-inset-top)); bottom: max(90px, calc(env(safe-area-inset-bottom) + 82px));
+  #route { position: fixed; right: 16px; top: max(16px, env(safe-area-inset-top)); bottom: max(76px, calc(env(safe-area-inset-bottom) + 70px));
     width: 360px; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 10px; }
   #route[hidden] { display: none; }
   body.routing #legend { display: none; }
@@ -231,7 +242,7 @@
      in the list far enough apart for a finger, and no zooming the page with a
      double tap (pinching the cave is the 3D view's) */
   @media (pointer: coarse) {
-    #route .combo input, #route select, #pickbar select { font-size: 16px; padding-top: 6px; padding-bottom: 6px; }
+    #route .combo input, #route select { font-size: 16px; padding-top: 6px; padding-bottom: 6px; }
     .opts .opt { padding: 10px 12px; font-size: 15px; }
     .opts .grp { padding: 10px 12px 3px; }
     #route, #panel, #title, .opts, #ent-card { touch-action: manipulation; }
@@ -240,6 +251,11 @@
     border: 1px solid rgba(255, 255, 255, .12); color: var(--text); cursor: pointer; font-size: 15px; }
   #r-swap:hover { background: rgba(255, 255, 255, .15); }
   #route .x.ico.done { color: #4fd18b; }
+  #route .x.ico[hidden] { display: none; }
+  /* a word to say something's done (a link copied) */
+  #toast { position: fixed; left: 50%; top: max(16px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 45; padding: 8px 14px;
+    font-size: 13px; pointer-events: none; transition: opacity .25s; max-width: calc(100vw - 32px); }
+  #toast[hidden] { display: block; opacity: 0; visibility: hidden; }
   /* the stops between From and To, in turn; with some, the swap button spans them too */
   #r-vias { grid-column: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   #r-vias:empty { display: none; }
@@ -296,16 +312,6 @@
   #r-g:empty { display: none; }
   #r-steps .dd { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 2px; }
   #r-none { color: #ff9d9d; font-size: 12px; }
-  #route .here { flex: none; background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; text-align: left; padding: 0 2px; cursor: pointer; }
-  #route .here:hover { color: #fff; }
-  #pickbar { position: fixed; left: 50%; transform: translateX(-50%); top: max(16px, env(safe-area-inset-top)); z-index: 6; width: min(420px, calc(100vw - 32px)); padding: 10px 14px; }
-  #pickbar[hidden] { display: none; }
-  #pickbar p { margin: 0 0 8px; font-size: 13px; }
-  #pickbar .row { gap: 6px; padding: 0; }
-  #pickbar select { flex: 1; min-width: 0; background: rgba(255, 255, 255, .07); color: var(--text); border: 1px solid rgba(255, 255, 255, .12); border-radius: 8px; padding: 6px; font: inherit; font-size: 13px; }
-  #pickbar .btn { flex: none; padding: 7px 12px; }
-  body.picking canvas#view { cursor: crosshair; }
-  body.picking #title { visibility: hidden; }
   #r-steps { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; }
   #r-steps::-webkit-scrollbar { width: 6px; height: 0; }
   #r-steps::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 3px; }
@@ -314,28 +320,35 @@
     border: 1px solid rgba(255, 255, 255, .15); white-space: nowrap; display: none; }
   /* the printed route card: built when printing, nothing else printed */
   #print { display: none; }
+  /* (the card's own look, printed or, where the browser won't print, on the screen) */
+  #print h1 { font-size: 17pt; margin: 0 0 2pt; }
+  #print .sub { color: #444; margin: 0 0 6pt; }
+  #print .nums { display: flex; gap: 10pt; flex-wrap: wrap; margin: 0 0 6pt; font-size: 9.5pt; }
+  #print .nums b { font-weight: 700; }
+  #print .maps { display: grid; grid-template-columns: 1fr; gap: 4pt; margin-bottom: 6pt; }
+  #print .maps svg { width: 100%; height: auto; border: .5pt solid #bbb; }
+  #print .passages { font-size: 8.5pt; color: #333; margin: 0 0 8pt; }
+  #print .steps { display: flex; flex-wrap: wrap; gap: 5pt 10pt; }   /* (flex rather than grid: it breaks across pages) */
+  #print .st { width: calc(50% - 5pt); display: grid; grid-template-columns: 26mm minmax(0, 1fr); overflow-wrap: anywhere; gap: 6pt; break-inside: avoid; border-top: .5pt solid #ccc; padding-top: 4pt; }
+  #print .st svg { width: 26mm; height: 26mm; background: #f4f4f2; border-radius: 3pt; }
+  #print .st .h { font-size: 8pt; color: #555; }
+  #print .st .t { font-weight: 600; font-size: 9.5pt; margin: 1pt 0; }
+  #print .st .m { font-size: 8pt; color: #555; }
+  #print .gn { margin-top: 2pt; padding-left: 4pt; border-left: 1.5pt solid #d9a43a; font-size: 8pt; }
+  #print .sec { width: 100%; font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: .06em; color: #8a6420; margin-top: 4pt; break-after: avoid; }
+  #print .credits { margin-top: 8pt; font-size: 7.5pt; color: #555; border-top: .5pt solid #ccc; padding-top: 4pt; }
+  #print .pscreen { display: flex; align-items: center; gap: 10px; margin: 0 0 10pt; padding: 8px 10px; border-radius: 8px; background: #f3eddf; font-size: 13px; }
+  #print .pscreen button { flex: none; font: inherit; font-weight: 600; padding: 7px 14px; border-radius: 8px; border: 1px solid #bbb; background: #fff; color: #111; cursor: pointer; }
+  #print.show { display: block; position: fixed; inset: 0; z-index: 60; overflow-y: auto; overscroll-behavior: contain; background: #fff; color: #111;
+    font: 10pt/1.35 Inter, system-ui, sans-serif; padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+  @media screen and (max-width: 640px) { #print .st { width: 100%; } }
   @media print {
     @page { size: A4; margin: 11mm; }
     html { background: #fff; }
     html, body { height: auto; overflow: visible; background: #fff !important; color: #111; }
     body > *:not(#print) { display: none !important; }
-    #print { display: block; font: 10pt/1.35 Inter, system-ui, sans-serif; color: #111; }
-    #print h1 { font-size: 17pt; margin: 0 0 2pt; }
-    #print .sub { color: #444; margin: 0 0 6pt; }
-    #print .nums { display: flex; gap: 10pt; flex-wrap: wrap; margin: 0 0 6pt; font-size: 9.5pt; }
-    #print .nums b { font-weight: 700; }
-    #print .maps { display: grid; grid-template-columns: 1fr; gap: 4pt; margin-bottom: 6pt; }
-    #print .maps svg { width: 100%; height: auto; border: .5pt solid #bbb; }
-    #print .passages { font-size: 8.5pt; color: #333; margin: 0 0 8pt; }
-    #print .steps { display: flex; flex-wrap: wrap; gap: 5pt 10pt; }   /* (flex rather than grid: it breaks across pages) */
-    #print .st { width: calc(50% - 5pt); display: grid; grid-template-columns: 26mm minmax(0, 1fr); overflow-wrap: anywhere; gap: 6pt; break-inside: avoid; border-top: .5pt solid #ccc; padding-top: 4pt; }
-    #print .st svg { width: 26mm; height: 26mm; background: #f4f4f2; border-radius: 3pt; }
-    #print .st .h { font-size: 8pt; color: #555; }
-    #print .st .t { font-weight: 600; font-size: 9.5pt; margin: 1pt 0; }
-    #print .st .m { font-size: 8pt; color: #555; }
-    #print .gn { margin-top: 2pt; padding-left: 4pt; border-left: 1.5pt solid #d9a43a; font-size: 8pt; }
-    #print .sec { width: 100%; font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: .06em; color: #8a6420; margin-top: 4pt; break-after: avoid; }
-    #print .credits { margin-top: 8pt; font-size: 7.5pt; color: #555; border-top: .5pt solid #ccc; padding-top: 4pt; }
+    #print, #print.show { display: block; position: static; overflow: visible; padding: 0; font: 10pt/1.35 Inter, system-ui, sans-serif; color: #111; }
+    #print .pscreen { display: none; }
   }
   /* in another page's frame: that page has the cave's name and its own links,
      so the view keeps to the cave, its Routes and AR, and a way out to the full view */
@@ -346,19 +359,18 @@
     padding: 4px 10px; border-radius: 999px; color: var(--text); text-decoration: none; background: rgba(255, 255, 255, .08);
     border: 1px solid rgba(255, 255, 255, .14); }
   body.embedded #title a.full:hover { background: rgba(255, 255, 255, .16); }
-  body.still #panel, body.still #spin, body.still #compass, body.still #title a.back, body.still #t-fold, body.still #title .ar, body.still #title .rbtn, body.still #title .chip.off, body.still #route, body.still #credits { display: none; }
+  body.still #panel, body.still #spin, body.still #compass, body.still #title a.back, body.still #t-fold, body.still #title .ar, body.still #title .rbtn, body.still #title .chip.off, body.still #route, body.still #credits, body.still #img-mark { display: none; }
 
   @media (max-width: 640px) {
     #route h2 .ends { display: block; }
     #title { padding: 10px 14px; right: 16px; }
     #title h1 { font-size: 18px; }
     #title p { margin-bottom: 6px; }
-    #legend { top: auto; bottom: 132px; padding: 10px; }
-    #panel, #spin, #compass { bottom: calc(env(safe-area-inset-bottom) + 64px); }
+    #legend { top: auto; bottom: calc(env(safe-area-inset-bottom) + 78px); padding: 10px; }
+    #panel, #spin, #compass { bottom: calc(env(safe-area-inset-bottom) + 16px); }
     #legend .bar { height: 110px; }
     #legend .cap { display: none; }
     #panel { width: calc(100vw - 32px - 124px); min-width: 180px; }
-    #credits { text-align: left; font-size: 9.5px; }
     #route { left: 16px; right: 16px; width: auto; top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); max-height: 62vh; gap: 8px; }
     body.routing #panel, body.routing #spin, body.routing #credits { display: none; }
     body.routing #compass { top: calc(max(16px, env(safe-area-inset-top)) + 84px); right: 16px; bottom: auto; }
@@ -388,7 +400,7 @@
     #route.compact #r-g.open .gx { display: block; }
     #route.compact #r-m { -webkit-line-clamp: 1; }
     /* and smallest, pulled further down: only what to do and the buttons, for the most cave */
-    #route.mini #r-card .turn, #route.mini #r-n, #route.mini #r-m, #route.mini .here, #route.mini #r-media { display: none; }
+    #route.mini #r-card .turn, #route.mini #r-n, #route.mini #r-m, #route.mini #r-media { display: none; }
     #route.mini #r-card { padding: 7px 10px; }
     #route.mini #r-card .d { margin: 0; font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     #route.mini #r-g .gnote { margin-top: 4px; padding: 2px 8px; }
@@ -481,6 +493,12 @@
   <button id="ar" class="chip ar" hidden title="Put the model on a table or the floor around you">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
     <span id="ar-what">View in AR</span></button>
+  <details id="credits"><summary>Credits</summary><div>
+  Survey: {{CREDIT}} &middot;
+  {{GROUND_CREDIT}}
+  Imagery: <span id="img-credit">&copy; Esri, Maxar, Earthstar Geographics and the GIS User Community</span> &middot;
+  {{DATA_HTML}}<span id="drawn-credit" hidden> &middot; {{DRAWN_CREDIT}}</span>
+  </div></details>
   <a class="full" id="full" href="./" target="_blank" rel="noopener" title="Open this 3D view on its own, in a new tab">Open full 3D &#8599;</a>
 </div>
 
@@ -530,16 +548,12 @@
     <div><div class="n" id="r-n"></div><div class="d" id="r-d"></div><div id="r-g"></div><div class="m" id="r-m"></div></div>
   </div>
   <div id="r-media"></div>
-  <button class="here" id="r-here" title="Not where the route says? Re-route from where you are">&#128205; I'm somewhere else &mdash; re-route from here</button>
   <div class="nav"><button class="btn" id="r-prev">&lsaquo; Back</button><button class="btn" id="r-all">Whole route</button><button class="btn" id="r-next">Next &rsaquo;</button></div>
   <ol id="r-steps"></ol>
 </div>
 <div id="r-tip"></div>
+<div id="toast" class="glass" role="status" hidden></div>
 <div id="print" aria-hidden="true"></div>
-<div id="pickbar" class="glass" hidden>
-  <p><b>Where are you?</b> Tap the passage on the 3D view, or pick it:</p>
-  <div class="row"><select id="pick-p"></select><button class="btn" id="pick-go">Use</button><button class="btn" id="pick-x">Cancel</button></div>
-</div>
 
 <button id="compass" class="glass" title="Drag to turn and tilt the view. Tap: on a phone, turn the view with the phone (compass mode); elsewhere, face north" aria-label="Compass: drag to turn and tilt the view; tap for compass mode on a phone, or to face north" aria-pressed="false">
   <svg viewBox="0 0 46 46"><g id="needle" transform="rotate(0 23 23)">
@@ -550,12 +564,7 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4h-4"/></svg>
 </button>
 
-<div id="credits">
-  Survey: {{CREDIT}} &middot;
-  {{GROUND_CREDIT}}
-  Imagery: <span id="img-credit">&copy; Esri, Maxar, Earthstar Geographics and the GIS User Community</span> &middot;
-  {{DATA_HTML}}<span id="drawn-credit" hidden> &middot; {{DRAWN_CREDIT}}</span>
-</div>
+<div id="img-mark" aria-hidden="true">&copy; Esri</div>
 
 <div id="xr-ui" hidden>
   <p id="xr-hint" class="glass"></p>
@@ -692,7 +701,21 @@ const alt01 = z => (z - zBot) / (st.top - zBot);
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+// The view's size. A web app on an iPhone's home screen (iOS 26) is given an
+// innerHeight short of the screen, the bars it no longer has, which left a strip
+// under the view: there the view goes to the screen's edges. (navigator.standalone
+// is only an iPhone's and iPad's)
+let VW = innerWidth, VH = innerHeight;
+function viewSize() {
+  VW = innerWidth; VH = innerHeight;
+  if (navigator.standalone === true) {
+    const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+    VH = Math.max(VH, innerHeight >= innerWidth ? long : short);
+  }
+  for (const id of ['labels', 'media-marks']) document.getElementById(id).style.height = `${VH}px`;
+}
+viewSize();
+renderer.setSize(VW, VH);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
@@ -707,7 +730,7 @@ const scene = new THREE.Scene();
 }
 scene.fog = new THREE.FogExp2(0x05070c, 0.00028);
 
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.3, 30000);
+const camera = new THREE.PerspectiveCamera(45, VW / VH, 0.3, 30000);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
@@ -804,7 +827,7 @@ const legsWide = new LineSegments2(
   new LineMaterial({ linewidth: 2, vertexColors: true, toneMapped: false }));
 {
   legsWide.geometry.setColors(legs.geometry.attributes.color.array);
-  legsWide.material.resolution.set(innerWidth, innerHeight);
+  legsWide.material.resolution.set(VW, VH);
   world.add(legsWide);
 }
 const splays = lines(S.splays, { opacity: 0.5 });   // (faint, but not so faint they can't be found)
@@ -967,7 +990,7 @@ function groundTiles(pos, uv, alt) {
     if (!ground || !ground.visible) return;
     ground.updateWorldMatrix(true, false);
     local.copy(camera.position); ground.worldToLocal(local);
-    const sy = world.scale.y, f = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+    const sy = world.scale.y, f = VH / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
     for (const t of tiles) {
       const dx = Math.max(t.x0 - local.x, 0, local.x - t.x1), dz = Math.max(t.z0 - local.z, 0, local.z - t.z1);
       const dy = Math.max(t.lo - local.y, 0, local.y - t.hi) * sy;
@@ -1140,7 +1163,7 @@ function sizeMask() {
   groundMat.uniforms.uRes.value.copy(r);
   maskA.setSize(Math.ceil(r.x / 3), Math.ceil(r.y / 3));
   maskB.setSize(Math.ceil(r.x / 3), Math.ceil(r.y / 3));
-  legsWide.material.resolution.set(innerWidth, innerHeight);
+  legsWide.material.resolution.set(VW, VH);
 }
 sizeMask();
 function renderMask() {
@@ -2575,8 +2598,8 @@ let titleAutoFold = !EMBEDDED && !STILL && (innerWidth <= 640 || innerHeight <= 
 controls.addEventListener('start', () => { if (titleAutoFold) { titleAutoFold = false; foldTitle(true); } });
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight); sizeMask();
+  viewSize(); camera.aspect = VW / VH; camera.updateProjectionMatrix();
+  renderer.setSize(VW, VH); sizeMask();
 });
 
 // -- routes ---------------------------------------------------------------------------------
@@ -2867,7 +2890,7 @@ const routeGroup = new THREE.Group();
 routeGroup.renderOrder = 5;
 world.add(routeGroup);
 const lineMats = [];
-const lineMat = o => { const m = new LineMaterial({ transparent: true, depthTest: false, toneMapped: false, ...o }); m.resolution.set(innerWidth, innerHeight); lineMats.push(m); return m; };
+const lineMat = o => { const m = new LineMaterial({ transparent: true, depthTest: false, toneMapped: false, ...o }); m.resolution.set(VW, VH); lineMats.push(m); return m; };
 const routeUnder = new Line2(new LineGeometry(), lineMat({ color: 0x8a6420, linewidth: 7, opacity: 0.85 }));
 const routeDash = new Line2(new LineGeometry(), lineMat({ color: 0xffd27a, linewidth: 4, dashed: true, dashSize: 14, gapSize: 9 }));
 const stepLine = new Line2(new LineGeometry(), lineMat({ color: 0x7fe3ff, linewidth: 7 }));
@@ -3219,9 +3242,9 @@ function overview() {
   const a = route.p(0), b = route.p(route.nodes.length - 1);
   const az = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2;     // side on to the way
   // (on a phone, to fit between the title and the route's sheet: see frameView)
-  let h = innerHeight;
+  let h = VH;
   if (innerWidth <= 640 && !$('route').hidden) h = Math.max(160, $('route').getBoundingClientRect().top - $('title').getBoundingClientRect().bottom);
-  const dist = Math.max(160, Math.max(size.x, size.z) * 1.15) * Math.max(1, Math.pow(1.3 * h / innerWidth, 0.85)) * innerHeight / h;
+  const dist = Math.max(160, Math.max(size.x, size.z) * 1.15) * Math.max(1, Math.pow(1.3 * h / innerWidth, 0.85)) * VH / h;
   if (drawn.on) return planView(c, dist * 1.4);
   const el = 0.75;
   return { pos: new THREE.Vector3(c.x + dist * Math.cos(el) * Math.sin(az), c.y + dist * Math.sin(el), c.z - dist * Math.cos(el) * Math.cos(az)), target: c };
@@ -3656,9 +3679,19 @@ $('r-another').onchange = e => reopen(routeVia, e.target.checked);
 $('r-link').onclick = async () => {
   const url = location.href.split('#')[0] + '#' + routeQuery(), b = $('r-link');
   try { await navigator.clipboard.writeText(url); } catch { prompt('A link to this route:', url); return; }
+  toast('Link to this route copied');
   b.classList.add('done'); b.title = 'Link copied';
   setTimeout(() => { b.classList.remove('done'); b.title = 'Copy a link to this route'; }, 1600);
 };
+// (with no signal there's no one to send it to, and nothing it would open)
+const linkable = () => { $('r-link').hidden = !navigator.onLine; };
+addEventListener('online', linkable); addEventListener('offline', linkable); linkable();
+let toastT = 0;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 1800);
+}
 $('r-swap').onclick = () => openRoute(routeTo, routeFrom, 0, true, routeVia.slice().reverse());   // (a round trip: the other way round)
 $('r-prev').onclick = () => goStep(cur - 1);
 $('r-next').onclick = () => goStep(cur + 1);
@@ -3670,7 +3703,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft' || e.key === 'p') { e.preventDefault(); goStep(cur - 1); }
   if (e.key === 'Escape') closeRoute();
 });
-addEventListener('resize', () => { lineMats.forEach(m => m.resolution.set(innerWidth, innerHeight)); if (route) { drawProfile(); drawProfileMarker(); } });
+addEventListener('resize', () => { lineMats.forEach(m => m.resolution.set(VW, VH)); if (route) { drawProfile(); drawProfileMarker(); } });
 // The address: the route (#from=…&to=…&step=…) and a few of the view's
 // settings, only those changed from how the page starts, so a link opens
 // the view as it was shared: plan=1 (the drawn survey's 2D plan), vs (the
@@ -3773,7 +3806,7 @@ function placeMedia() {
     _mv.copy(toWorld(m.p)).project(camera);
     const vis = _mv.z < 1 && _mv.z > -1 && Math.abs(_mv.x) < 1.1 && Math.abs(_mv.y) < 1.1;
     marks[k].style.display = vis ? '' : 'none';
-    if (vis) { marks[k].style.left = `${(_mv.x + 1) / 2 * innerWidth}px`; marks[k].style.top = `${(1 - _mv.y) / 2 * innerHeight - 4 - STACK[k] * 26}px`; }
+    if (vis) { marks[k].style.left = `${(_mv.x + 1) / 2 * VW}px`; marks[k].style.top = `${(1 - _mv.y) / 2 * VH - 4 - STACK[k] * 26}px`; }
   });
 }
 // -- an entrance's card, or a place's ------------------------------------------------------------
@@ -3848,7 +3881,7 @@ function labelAt(x, y, pad = 0) {
   canvas.addEventListener('pointerup', e => {
     lift(e);
     const d = down; down = null;
-    if (!d || d.id !== e.pointerId || picking || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!d || d.id !== e.pointerId || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (performance.now() - d.t > 500 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
     const n = labelAt(e.clientX, e.clientY, e.pointerType === 'touch' ? 8 : 0);
     if (n) openEntrance(n.t);
@@ -4070,7 +4103,6 @@ function stationAt(x, y, within = 28) {
   return best;
 }
 function focusAt(x, y) {
-  if (picking) return;
   const best = stationAt(x, y);
   if (best < 0) return;
   const t = toFinal(gp(best));
@@ -4120,48 +4152,6 @@ document.addEventListener('visibilitychange', keepAwake);
 new MutationObserver(() => { if ($('route').hidden) { wakeLock?.release(); wakeLock = null; } else keepAwake(); })
   .observe($('route'), { attributes: true, attributeFilter: ['hidden'] });
 
-// -- routes: "I'm somewhere else" ----------------------------------------------------------
-// There's no GPS underground, so if you're not where the route says, say where
-// you are: tap the passage on the 3D view (the nearest survey station), or pick
-// the passage, and the route is worked out again from there.
-// (a function, so a route opened from the address while the page starts can use it)
-let picking = false;
-function startPick() {
-  picking = true;
-  document.body.classList.add('picking');
-  $('pick-p').innerHTML = `<option value="">The passage I'm in&hellip;</option>` + G.passages.map((t, k) => `<option value="${k}">${escHtml(t)}</option>`).join('');
-  $('pickbar').hidden = false;
-}
-function endPick() { picking = false; document.body.classList.remove('picking'); $('pickbar').hidden = true; }
-function rerouteFrom(node) {
-  endPick();
-  const name = `Here (stn ${G.stn[node] || node})`;
-  HERE.set(name, node);
-  openRoute(name, routeTo, 0, false);
-  goStep(0);
-}
-$('r-here').onclick = startPick;
-$('pick-x').onclick = endPick;
-$('pick-go').onclick = () => {
-  const k = $('pick-p').value;
-  if (k === '') return;
-  // the station of that passage nearest where the route had got to
-  const at = route ? route.p(steps[Math.max(0, cur)].i) : gp(0);
-  let best = -1, bd = Infinity;
-  for (let i = 0; i < GN; i++) if (G.passage[i] === +k) { const d = dist3(gp(i), at); if (d < bd) { bd = d; best = i; } }
-  if (best >= 0) rerouteFrom(best);
-};
-{
-  // a tap (not a drag) on the 3D view while picking
-  let down = null;
-  canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
-  canvas.addEventListener('pointerup', e => {
-    if (!picking || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) return;
-    const n = stationAt(e.clientX, e.clientY, 40);
-    if (n >= 0) rerouteFrom(n);
-  });
-}
-
 // -- routes: drag the route --------------------------------------------------------------------
 // Drag the route's line on the 3D view onto another passage and it goes that
 // way: a new stop at the station nearest where it's let go. Drag a stop's gold
@@ -4180,8 +4170,11 @@ $('pick-go').onclick = () => {
     const t = L ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L)) : 0;
     return Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y);
   };
+  // (only while the route's being made: on a phone, with the sheet up to its
+  // pickers. Folded down to the steps, the route is set, and a touch on it
+  // turns the view like a touch anywhere else)
   function hit(x, y, touch) {
-    if (!route || picking || $('route').hidden || !FEATURES.routes) return null;
+    if (!route || $('route').hidden || $('route').classList.contains('compact') || !FEATURES.routes) return null;
     const near = touch ? 22 : 10;
     // the dots first: the stops, then the ends
     const last = route.nodes.length - 1;
@@ -4294,7 +4287,8 @@ function printProfile() {
 function buildPrint() {
   if (!route) { $('print').innerHTML = ''; return; }
   const st = route.stats(), names = [...new Set(route.passages().map(([, t]) => t))];
-  let h = `<h1>{{NAME}}: ${escHtml(routeFrom)} to ${escHtml(routeTo)}</h1>`;
+  let h = `<div class="pscreen"><span>Printing didn't open here, so here's the route card to read or screenshot.</span><button id="print-x">Close</button></div>`;
+  h += `<h1>{{NAME}}: ${escHtml(routeFrom)} to ${escHtml(routeTo)}</h1>`;
   h += `<p class="sub">Printed ${new Date().toLocaleDateString()}.</p>`;
   h += `<div class="nums"><span><b>${fmtM(st.length)}</b></span><span>up <b>${Math.round(st.up)} m</b>, down <b>${Math.round(st.down)} m</b></span><span>${Math.round(st.low)}&ndash;${Math.round(st.high)} m</span><span><b>${steps.count}</b> steps</span></div>`;
   h += `<div class="maps">${printPlan()}${printProfile()}</div>`;
@@ -4313,8 +4307,20 @@ function buildPrint() {
   h += `</div><p class="credits">Survey: {{CREDIT}}. Directions worked out from the survey's centreline, so a guide to the shape of the way, not a description of the passage.${S.guide?.credit && steps.some(s => s.notes) ? ` Notes from ${S.guide.credit}.` : ''}</p>`;
   $('print').innerHTML = h;
 }
-addEventListener('beforeprint', buildPrint);
-$('r-print').onclick = () => { buildPrint(); print(); };
+// Where print() does nothing (Safari on an iPhone, at least offline, and a web app
+// added to the home screen), no beforeprint comes: the card is shown on the screen
+// instead, to read or screenshot.
+let printing = false;
+addEventListener('beforeprint', () => { printing = true; if (!$('print').classList.contains('show')) buildPrint(); });
+$('r-print').onclick = () => {
+  printing = false;
+  buildPrint();
+  try { print(); } catch { /* (shown below) */ }
+  setTimeout(() => { if (!printing) { $('print').classList.add('show'); $('print').removeAttribute('aria-hidden'); $('print').scrollTop = 0; } }, 1200);
+};
+const unshowCard = () => { $('print').classList.remove('show'); $('print').setAttribute('aria-hidden', 'true'); };
+$('print').addEventListener('click', e => { if (e.target.id === 'print-x') unshowCard(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') unshowCard(); });
 
 // -- the loop ------------------------------------------------------------------------------
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -4328,12 +4334,12 @@ function placeLabels() {
     P(n.p, v); v.y *= world.scale.y;
     const d = v.distanceTo(camera.position);
     v.project(camera);
-    return { n, x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, d, front: v.z < 1 };
+    return { n, x: (v.x + 1) / 2 * VW, y: (1 - v.y) / 2 * VH, d, front: v.z < 1 };
   }).sort((a, b) => (ends(b.n) - ends(a.n)) || (b.n.entrance - a.n.entrance) || (route ? onRoute.has(b.n.t) - onRoute.has(a.n.t) : 0) || a.d - b.d);
   for (const o of order) {
     const { n } = o;
     if (!n.w) n.w = n.el.offsetWidth || 80;
-    let show = o.front && o.x > -50 && o.x < innerWidth + 50 && o.y > -20 && o.y < innerHeight + 20;
+    let show = o.front && o.x > -50 && o.x < VW + 50 && o.y > -20 && o.y < VH + 20;
     const box = [o.x - n.w / 2 - 4, o.y - 34, o.x + n.w / 2 + 4, o.y - 10];
     // the nearest first: one that would cover a nearer one waits until there's room
     // (a whole area's entrances pile up otherwise), except a route's two ends
@@ -4358,13 +4364,13 @@ function frameView() {
     const r = $('route').getBoundingClientRect();
     if (innerWidth <= 640) {
       const top = $('title').getBoundingClientRect().bottom;
-      y = Math.round(innerHeight / 2 - (top + r.top) / 2);
-    } else x = Math.round(innerWidth / 2 - r.left / 2);
+      y = Math.round(VH / 2 - (top + r.top) / 2);
+    } else x = Math.round(VW / 2 - r.left / 2);
   }
-  const key = `${x},${y},${innerWidth},${innerHeight}`;
+  const key = `${x},${y},${VW},${VH}`;
   if (key === viewOff) return;
   viewOff = key;
-  if (x || y) camera.setViewOffset(innerWidth, innerHeight, x, y, innerWidth, innerHeight);
+  if (x || y) camera.setViewOffset(VW, VH, x, y, VW, VH);
   else camera.clearViewOffset();
 }
 const clock = new THREE.Clock();

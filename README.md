@@ -97,15 +97,18 @@ named places (one entrance and no names, say) has no Routes button.
   each one taken earlier with its arrow or removed with its cross.
 - **Drag the route** on the 3D view onto another passage to send it that way:
   a stop goes in at the survey station nearest where you let go. Drag a stop's
-  gold dot, or either end's, to move it.
+  gold dot, or either end's, to move it. On a phone this works while the route's sheet
+  is pulled up to its pickers; folded down to the steps, the route is set and a
+  touch on it turns the view.
 - **Round trip** brings the route back to where it started (the old To becomes
   a stop), and **Come back another way** keeps the way back off the way there
   where there's a sensible alternative.
-- **I'm somewhere else**: pick the passage you're in and it re-routes from
-  there.
 - **Trips**: ready-made routes from the config (a round trip, say).
-- **Print** the route as a card to take with you.
-- **Copy a link** to the route, to share it or put it in a trip report.
+- **Print** the route as a card to take with you. Where the browser won't print
+  (Safari on an iPhone, offline), the card opens on the screen instead, to read
+  or screenshot.
+- **Copy a link** to the route, to share it or put it in a trip report (not
+  offered offline).
 - The address keeps the route, the step and the view's settings (the plan,
   X-ray, the vertical scale), so a link opens it as you left it. The route is
   `#from=…&to=…`, with `&via=…|…` for its stops in turn and `&another=1` to come
