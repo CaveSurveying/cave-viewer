@@ -19,7 +19,9 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- (a plain black status bar: since iOS 26 a translucent one blurs the top of the page under it
+     and leaves the page short of the bottom of the screen) -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
   :root {
     --bg: #05070c;
@@ -34,9 +36,6 @@
     font: 14px/1.4 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden;
     -webkit-font-smoothing: antialiased; }
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
-  /* under an iPhone's clock and battery (a home-screen web app): a band of the page's own colour,
-     not the cave, which iOS blurs there */
-  body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 20; pointer-events: none; }
   .glass { background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 14px;
     backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
     box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
@@ -701,19 +700,9 @@ const alt01 = z => (z - zBot) / (st.top - zBot);
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: STILL });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-// The view's size. A web app on an iPhone's home screen (iOS 26) is given an
-// innerHeight short of the screen, the bars it no longer has, which left a strip
-// under the view: there the view goes to the screen's edges. (navigator.standalone
-// is only an iPhone's and iPad's)
+// The view's size (the window's)
 let VW = innerWidth, VH = innerHeight;
-function viewSize() {
-  VW = innerWidth; VH = innerHeight;
-  if (navigator.standalone === true) {
-    const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
-    VH = Math.max(VH, innerHeight >= innerWidth ? long : short);
-  }
-  for (const id of ['labels', 'media-marks']) document.getElementById(id).style.height = `${VH}px`;
-}
+function viewSize() { VW = innerWidth; VH = innerHeight; }
 viewSize();
 renderer.setSize(VW, VH);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
